@@ -794,7 +794,7 @@
     "branch": "design/infinity-3d-showcase-20261127",
     "draft_pr": 269,
     "base_commit": "0c3e4dd6a4e79145c31a7fd633ffbd52e44a1bd3",
-    "status": "DISTRICT_ROUTING_IMPLEMENTED_NATIVE_REVIEW_OPEN",
+    "status": "ENGINEERING_REVIEW_DELIVERED_PRODUCTION_GATES_OPEN",
     "architecture_commit": "4611e1d3288f3a8408dd662a518b8c888552e74b",
     "architecture_review_run_id": 46142907790,
     "prior_led_compositor_run_id": 46146536841,
@@ -821,6 +821,29 @@
         "visual_acceptance": false,
         "observed_issue": "The baseline arena stage was largely empty and the master drummer channels were inactive"
       }
-    ]
+    ],
+    "solid_cast_review": {
+      "commit": "96777e79db2bedebde2ea5bf175d7bca2b558409",
+      "run_id": 46197317118,
+      "artifact_id": 15284069006,
+      "models": 2053,
+      "channels": 627045,
+      "triangles": 558695,
+      "preview_videos": 8,
+      "native_render_seconds": 34.559,
+      "fseq_sha256": "2c350cc2851cd102bb454a02c7ca41512a156d97ab185fa13d0c4bbadd7ac36e",
+      "review_archive_library_id": "libfile_cf0ccadc58788191ad562da6d37fd9cb"
+    },
+    "production_candidate": {
+      "duration_seconds": 180.224,
+      "editable_effects": 740753,
+      "archive_library_id": "libfile_58344c20314c8191828bf2d86400fcd8",
+      "routing_seconds": 76.639,
+      "xsq_sha256": "76eeaea5cc87974e938cee51ab0da3155eb59839406ebab6c0e210b75caa5278",
+      "native_fseq_verified": false,
+      "production_mp4_verified": false,
+      "independent_vocals_verified": false
+    },
+    "production_excerpt_blocker": "The Actions runner could not publicly download the original Drive WAV."
   }
 }

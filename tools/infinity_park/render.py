@@ -65,9 +65,9 @@ void main() {
     float up = n.y * 0.5 + 0.5;
     vec3 warm = vec3(1.0,0.93,0.79);
     vec3 blue = vec3(0.42,0.62,1.0);
-    vec3 env = mix(vec3(.56,.64,.77),vec3(.19,.24,.44),night);
-    vec3 tint = env*(0.58+up*0.24) + warm*lit*mix(.69,.16,night)
-                + mix(vec3(.22,.23,.25),blue*.48,night)*fill;
+    vec3 env = mix(vec3(.56,.64,.77),vec3(.26,.31,.44),night);
+    vec3 tint = env*(0.58+up*0.24) + warm*lit*mix(.69,.23,night)
+                + mix(vec3(.22,.23,.25),blue*.55,night)*fill;
     float glint = pow(max(dot(n,half_angle),0.0),mix(72.0,8.0,finish.y));
     float fresnel = pow(1.0-max(dot(n,view),0.0),3.2);
     vec3 base = material*tint;
@@ -90,7 +90,7 @@ in vec3 color;
 out vec3 emitted;
 void main() {
     gl_Position = camera * vec4(position, 1);
-    gl_PointSize = max(1.85, radius * pixels_per_metre * 2.0) * (1.0 + glow_pass*3.1);
+    gl_PointSize = max(2.05, radius * pixels_per_metre * 2.0) * (1.0 + glow_pass*4.1);
     emitted = color;
 }
 """
@@ -105,9 +105,9 @@ void main() {
     float intensity = max(emitted.r,max(emitted.g,emitted.b));
     if (intensity < 0.008 || r >= 1.0) discard;
     float opacity = mix((1.0-smoothstep(.55,1.0,r))*.94,
-                        exp(-r*r*5.5)*.19,glow_pass);
-    vec3 color = pow(emitted, vec3(.79));
-    if (glow_pass < .5) color = mix(color,vec3(pow(intensity,.79)), (1.0-r)*0.17);
+                        exp(-r*r*6.4)*.28,glow_pass);
+    vec3 color = pow(emitted, vec3(.57));
+    if (glow_pass < .5) color = mix(color,vec3(pow(intensity,.57)), (1.0-r)*0.17);
     pixel = vec4(color,opacity);
 }
 """

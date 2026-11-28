@@ -47,7 +47,7 @@ Inspect -> Implement -> Integrate -> Test -> Render -> Verify -> Repair -> Deliv
 - [x] Authenticate the original WAV again. SHA-256 and 180.224014-second duration match the directive. Preview uses the original Wub Wub Wonderland Remastered at 25–28 seconds.
 - [x] Build and export the new seven-district dimensional site, GLB cameras, native OBJ/MTL, color bindings, XML and virtual channel configuration. Geometry export measured 8.332 seconds in the local environment. Two focused export tests passed.
 - [x] Generate and inspect architectural overview, district, front, side and plan views. The next visual pass must inspect the native-lit motion and concert cast.
-- [ ] Run and read back the new native xLights workflow, including channel activity per district, all three seconds of FSEQ, and decoded videos. The local execution environment cannot initialize the xLights X server, and the local master engine requires Demucs. The pinned review workflow installs both dependencies.
+- [x] Run and read back the new native xLights workflow including all seven districts, all three seconds of FSEQ, and eight decoded videos. See the solid cast review evidence below.
 - [ ] Verify canonical drummer audio cues, guitar, upright bass, restrained keyboard, independent singers and silence against excerpts that contain the applicable sources. The exported native band is the repository's canonical surface/pose cast and planar drummer rig. Continuous articulated band mesh and separately verified harmony remain open.
 - [ ] Enforce separate district musical roles with evidence from a quiet section, build and transition. Establish that the full show clears motion, brightness, color and composition review before rendering the production WAV.
 - [ ] Render and validate the full 180.224014-second production show. Benchmark export/render CPU and memory on that source.
@@ -80,3 +80,14 @@ Reviewed all eight cameras from native run 46143597856 at 85d2537a. Source FSEQ 
 - [ ] Finish the short source gates, render and verify the full production show and final owner-review assets.
 
 The current owner directive permits direct dimensional 3D modeling and makes Canva optional. This supersedes the November 27 Canva-first step for the seven-district park.
+
+
+### Downloadable review and production status
+
+- [x] [Run 46197317118](https://github.com/ryankorkowski-boop/helix-sequencer/actions/runs/46197317118) at `96777e79db2bedebde2ea5bf175d7bca2b558409` produced [engineering artifact 15284069006](https://github.com/ryankorkowski-boop/helix-sequencer/actions/runs/46197317118/artifacts/15284069006). xLights 2026.18 rendered the 627,045-channel Wub Wub sequence in 34.559 seconds. Each HD video contains all 90 frames. Audio waveform alignment, frame decode, blank-frame and global-white checks passed. All seven districts have changing native channels.
+- [x] Inspect the stage and all district views. Improve nighttime exposure and LED visibility in the preview renderer. The review's camera geometry, the native FSEQ values and the XSQ remain traceable to the verified engineering artifact.
+- [x] Deliver the [native review ZIP](https://chatgpt.com/library?file_id=libfile_cf0ccadc58788191ad562da6d37fd9cb&account_id=personal) with eight MP4s, architecture, both native sequence files, editable layout, relative mesh assets and verification. The GLB opened in Blender with 282 mesh objects and 12 cameras.
+- [x] Rebuild the full-length production XSQ after the environment restart. The [editable full-length sequence archive](https://chatgpt.com/library?file_id=libfile_58344c20314c8191828bf2d86400fcd8&account_id=personal) contains the result. Local compilation routed 740,753 editable events in 76.639 seconds, with the original 180.224-second clock validated in XML. Its XSQ SHA-256 is `76eeaea5cc87974e938cee51ab0da3155eb59839406ebab6c0e210b75caa5278`.
+- [ ] Render the six-second production excerpts at 19 and 108 seconds. The runner's public Drive download failed for the canonical WAV. The byte-identical alternate Drive entry also failed public intake. The locally authenticated download passed the matching SHA-256 and duration. The workflow now records a blocked optional intake explicitly.
+- [ ] Verify actual lead and harmony identity, all nine drum components, and smooth native stage articulation. The production cue plan emitted kick, snare, hi-hat, both crashes and floor tom. The ride and high/mid tom lanes still need qualified source events. Lead and harmony have no confirmed production mouth events.
+- [ ] Render and verify the 180.224-second production MP4 and its native FSEQ after the short gates. Final artistic acceptance and owner approval remain open.

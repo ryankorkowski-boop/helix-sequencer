@@ -1341,3 +1341,13 @@ Reviewed all eight cameras from native run 46143597856 at 85d2537a. Source FSEQ 
 **Evidence.** The previous compositor fix produced a verified three-second native bundle in run 46146536841. The stage integration places the solid geometry around the same native channels and keeps the test for coordinate alignment.
 
 **Limitations and risks.** The solid bodies provide staging geometry. Instrument contacts and the original planar drummer poses remain sampled native surfaces. The production track needs source-qualified independent vocals and the remaining kit/visual verification. The running Infinity handoff records all links and gates.
+
+## November 28 · Deliver matched Infinity previews and compile the full XSQ
+
+**Goal and changes.** Deliver verified Wub Wub native review assets, improve night image visibility, compile the full production XSQ, and report authenticated-source intake failures explicitly in the Infinity workflow.
+
+**Preserved behavior.** Playback images use RGB values from pinned xLights. Physical addresses, native model rows and the 180.224-second original audio clock remain intact. The source-specific vocal and production acceptance checks still apply.
+
+**Evidence.** [Run 46197317118](https://github.com/ryankorkowski-boop/helix-sequencer/actions/runs/46197317118) artifact 15284069006 produced all eight decoded 1080p 30 fps review videos and the editable short native layout and sequence. Native export took 34.559 seconds for 627,045 channels. The local production candidate compiled 740,753 effects in 76.639 seconds. Focused tests passed and Blender imported the revised GLB.
+
+**Limitations and risks.** Public runner intake for the original recording failed. The full sequence has no pinned-native render proof. The ride, high and mid tom cues and independent singer motion remain unresolved. The [Infinity handoff](docs/INFINITY_AUTONOMOUS_HANDOFF.md) retains the links and open gates.

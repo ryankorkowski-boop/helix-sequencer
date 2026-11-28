@@ -93,7 +93,12 @@ jobs:
           set -euo pipefail
           cp infinity-park/master_layout.xml infinity-park/show/xlights_rgbeffects.xml
           source=infinity-park/media/3minHelixRemix.wav
-          python -m gdown '1usXEUMESsJGhioYaTgZKDMSOa9WSVr2s' -O "$source"
+          if ! python -m gdown '1usXEUMESsJGhioYaTgZKDMSOa9WSVr2s' -O "$source"; then
+            mkdir -p infinity-park/Sections
+            echo '{"status":"BLOCKED_SOURCE_DOWNLOAD","clips_rendered":0}' > infinity-park/Sections/source_intake.json
+            echo 'Production section previews are blocked because this runner cannot download the original Drive file.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           echo "efdfe69328b8458ff9b405d091af9d5cb9202e3f53846f1ac0de07814f28739d  $source" | sha256sum -c -
           export XLIGHTS_BIN="$PWD/infinity-park/xlights/squashfs-root/AppRun"
           for sample in "19 Chorus_Entry" "108 Chorus_Accent"; do
@@ -115,6 +120,7 @@ jobs:
         with:
           name: Helix-Infinity-Production-Section-Previews
           path: |
+            infinity-park/Sections/source_intake.json
             infinity-park/Sections/*/Movies/
             infinity-park/Sections/*/native/
             infinity-park/Sections/*/arranged/district_routing.json
