@@ -70,3 +70,13 @@ Local day/night renders use architectural shading and a static district-colored 
 
 ### Infinity park review · November 28
 Reviewed all eight cameras from native run 46143597856 at 85d2537a. Source FSEQ recorded 1,392 changing drummer channels, 6,270 bass and 7,518 guitar. Piano, lead and harmony had zero changing channels. The previous two-pass preview wrote glow depth before drawing the bright LED cores. Corrected tools/infinity_park/render.py to set the depth mask on the actual framebuffer. This changes preview compositing only; native channel data, architecture and audio remain intact. Four focused park tests passed. Local arena replay now shows distinct snowmen and instruments, but all six roles, drummer contacts and independent vocals remain visually unverified. Full production render remains pending.
+
+### Solid concert cast and stage check
+
+- [x] Native Wub Wub review run [46146536841](https://github.com/ryankorkowski-boop/helix-sequencer/actions/runs/46146536841) at `30ab85d8` returned artifact 15263818569 and used the corrected LED compositor.
+- [x] Integrate five solid canonical snowman performers and their instruments. Center the original drummer on the rear riser and model nine physical kit assemblies from the existing native contact bounds. Its source silhouette and pose addresses remain intact. The band-binding test verifies stage-space positions and mesh volume.
+- [x] Analyze the authenticated whole WAV with Demucs and Whisper. The earlier executor completed the master analysis for all 180.224014 seconds. Its scratch sequence was lost when the executor restarted. Native production and final approval are still open.
+- [ ] Verify independent vocals, all nine drum cues and full articulated stage motion. The three-second Wub Wub passage validates only the present source cues. No separate production singer identities have been qualified.
+- [ ] Finish the short source gates, render and verify the full production show and final owner-review assets.
+
+The current owner directive permits direct dimensional 3D modeling and makes Canva optional. This supersedes the November 27 Canva-first step for the seven-district park.

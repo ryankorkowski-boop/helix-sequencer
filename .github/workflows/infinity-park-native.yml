@@ -56,6 +56,7 @@ jobs:
         run: |
           set -euo pipefail
           python -m tools.infinity_park.arrange infinity-park/show infinity-park/sequence infinity-park/media/Wub_Wub_3s.wav infinity-park/arranged > infinity-park/routing.log 2>&1
+          cp infinity-park/show/xlights_rgbeffects.xml infinity-park/master_layout.xml
           cp infinity-park/arranged/xlights_rgbeffects.xml infinity-park/show/
       - name: Render native FSEQ with pinned xLights
         run: |
@@ -87,3 +88,34 @@ jobs:
             infinity-park/helix.log
             infinity-park/routing.log
             infinity-park/arranged/district_routing.json
+      - name: Test two musical sections of the authenticated production recording
+        run: |
+          set -euo pipefail
+          cp infinity-park/master_layout.xml infinity-park/show/xlights_rgbeffects.xml
+          source=infinity-park/media/3minHelixRemix.wav
+          python -m gdown '1usXEUMESsJGhioYaTgZKDMSOa9WSVr2s' -O "$source"
+          echo "efdfe69328b8458ff9b405d091af9d5cb9202e3f53846f1ac0de07814f28739d  $source" | sha256sum -c -
+          export XLIGHTS_BIN="$PWD/infinity-park/xlights/squashfs-root/AppRun"
+          for sample in "19 Chorus_Entry" "108 Chorus_Accent"; do
+            read -r offset label <<< "$sample"
+            dir="infinity-park/Sections/$label"
+            mkdir -p "$dir"
+            audio="$dir/$label.wav"
+            ffmpeg -nostdin -v error -y -ss "$offset" -i "$source" -t 6 -c:a pcm_s16le "$audio"
+            python main.py --profile master -- --template template.xsq --audio "$audio" --layout-file infinity-park/show/xlights_rgbeffects.xml --output-dir "$dir/master" --variants 1 --single --no-prompt --no-save-settings --no-learning-memory --no-workspace-history --birdsong --palette-mode workspace_match > "$dir/helix.log" 2>&1
+            python -m tools.infinity_park.arrange infinity-park/show "$dir/master" "$audio" "$dir/arranged" > "$dir/routing.log" 2>&1
+            mkdir -p "$dir/show"
+            ln -s "$PWD/infinity-park/show/scene_manifest.json" "$dir/show/scene_manifest.json"
+            cp "$dir/arranged/xlights_rgbeffects.xml" "$dir/show/"
+            python -m tools.infinity_park.verify "$dir/show" "$dir/arranged" "$audio" "$dir/native"
+            python -m tools.infinity_park.render infinity-park/show "$dir/Movies" --fseq "$dir/native/$label.fseq" --audio "$audio" --camera overview --camera Arena
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Helix-Infinity-Production-Section-Previews
+          path: |
+            infinity-park/Sections/*/Movies/
+            infinity-park/Sections/*/native/
+            infinity-park/Sections/*/arranged/district_routing.json
+            infinity-park/Sections/*/*.log

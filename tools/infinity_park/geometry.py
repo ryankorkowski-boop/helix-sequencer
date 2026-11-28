@@ -54,6 +54,7 @@ def ring(x, y, z, rx, rz=None, *, n=24, vertical=False, closed=False):
 
 class Scene:
     def __init__(self):
+        self.materials = MATERIALS.copy()
         self.pieces = defaultdict(list)
         self.props = []
         self._names = set()

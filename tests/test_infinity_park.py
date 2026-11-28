@@ -76,7 +76,9 @@ def test_district_routes_preserve_source_rests_and_native_ownership(park):
 
 
 def test_canonical_band_binding_stays_at_the_arena(tmp_path):
+    from tools.infinity_park.band_mesh import add_cast
     from tools.infinity_park.export import canonical_band, site_xyz
+    from tools.infinity_park.geometry import Scene
 
     models,groups=ET.Element("models"),ET.Element("modelGroups")
     band=list(canonical_band(models,groups,tmp_path,1))
@@ -89,3 +91,10 @@ def test_canonical_band_binding_stays_at_the_arena(tmp_path):
         np.testing.assert_allclose(native_xyz(points),model.points)
         assert np.all((-90<points[:,1]) & (points[:,1]<-61)),role
         assert np.all((0<points[:,2]) & (points[:,2]<17)),role
+    scene=Scene()
+    add_cast(scene,band,site_xyz)
+    parts=[points for (district,_),pieces in scene.pieces.items() if district=="Cast" for points,_ in pieces]
+    assert len(parts)>200
+    solid=np.vstack(parts)
+    assert np.all((-91<solid[:,1]) & (solid[:,1]<-60))
+    assert np.all(np.abs(solid[:,0])<24.5) and np.ptp(solid[:,2])>9

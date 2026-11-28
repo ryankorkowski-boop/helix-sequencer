@@ -309,7 +309,7 @@ def concert(s,x,y):
     s.box(d,"graphite",(x,y,1.08),(49,25,2.13))
     staircase(s,d,(x,y-12.95),17,6,.52,.32)
     s.box(d,"black",(x,y+2,2.24),(45,20,.27))
-    s.box(d,"graphite",(x-12,y+3,2.65),(9,6,1.14))
+    s.box(d,"graphite",(x,y+5.7,2.65),(18,5.2,1.14))
     s.box(d,"ceramic",(x,y+2,16.3),(52,24,.55))
     s.roof(d,"graphite",(x,y+2,16.6),(52,24,3.1),41)
     for sx in (-1,1):

@@ -13,7 +13,6 @@ import xml.etree.ElementTree as ET
 
 import numpy as np
 
-from .geometry import MATERIALS
 from .site import CAMERAS, COUNTS, DISTRICTS, PALETTES, build_park
 
 
@@ -50,12 +49,12 @@ def export_meshes(scene, folder):
     mesh = trimesh.Scene()
     geometry = list(packed_geometry(scene))
     with (folder/"Infinity_Park.mtl").open("w") as mtl:
-        for name,(color,metal,roughness) in MATERIALS.items():
+        for name,(color,metal,roughness) in scene.materials.items():
             r,g,b = (c/255 for c in rgb(color))
             mtl.write(f"newmtl {name}\nKa {r:.4f} {g:.4f} {b:.4f}\nKd {r:.4f} {g:.4f} {b:.4f}\n"
                       f"Ks {metal:.3f} {metal:.3f} {metal:.3f}\nNs {max(2,100*(1-roughness)):.2f}\nillum 2\n\n")
     mesh_objects = []
-    for district in ("Ground", *DISTRICTS):
+    for district in dict.fromkeys(owner for owner, _, _, _ in geometry):
         name = f"{district}.obj"
         mesh_objects.append(name)
         with (folder/name).open("w") as obj:
@@ -64,7 +63,7 @@ def export_meshes(scene, folder):
             for owner, mat, points, faces in geometry:
                 if owner != district:
                     continue
-                color, metal, roughness = MATERIALS[mat]
+                color, metal, roughness = scene.materials[mat]
                 part = trimesh.Trimesh(vertices=native_xyz(points), faces=faces, process=False)
                 part.visual = TextureVisuals(material=PBRMaterial(
                     name=mat, baseColorFactor=[*rgb(color),255], metallicFactor=metal,
@@ -148,7 +147,8 @@ def canonical_band(models, groups, assets, channel):
     for performer in band:
         role=performer.details["final_band_role"]
         scale=.39 if role=="drummer" else .53
-        delta=np.array((x-4.1,4.6,-y-3.8) if role=="drummer" else (x,2.4,-y-1.9))
+        delta=np.array((x,4.6,-y-3.8) if role=="drummer" else (x,2.4,-y-1.9))
+        performer.details.update(infinity_scale=scale,infinity_offset=delta)
         performer.points=performer.points*scale+delta
         for i, a in enumerate("XYZ"):
             performer.attrs[f"WorldPos{a}"] = str(float(performer.attrs[f"WorldPos{a}"])*scale+delta[i])
@@ -172,7 +172,7 @@ def export(output, *, include_band=True):
     output = Path(output)
     assets=output/"assets"
     scene=build_park()
-    obj_names, triangles=export_meshes(scene,assets)
+    assets.mkdir(parents=True,exist_ok=True)
     root=ET.Element("xrgb")
     models,groups,objects,views,settings=(ET.SubElement(root,name)
         for name in ("models","modelGroups","view_objects","Viewpoints","settings"))
@@ -205,13 +205,16 @@ def export(output, *, include_band=True):
         ET.SubElement(groups,"modelGroup",name=name,models=",".join(elements),layout="minimalGrid")
     park_end = channel-1
     if include_band:
-        for performer, points, role in canonical_band(models,groups,assets,channel):
+        from .band_mesh import add_cast
+        band=list(canonical_band(models,groups,assets,channel))
+        add_cast(scene,band,site_xyz)
+        for performer, points, role in band:
             count=len(points)
             inventory.append({"model":performer.name,"district":"Arena","family":role,
                               "first_channel":performer.start,"last_channel":performer.start+performer.channels-1,
                               "nodes":count,"center_m":np.round(points.mean(axis=0),5).tolist(),"row_width":0})
             positions.append(points)
-            radii.append(np.full(count,.04 if role=="drummer" else .041))
+            radii.append(np.full(count,.063 if role=="drummer" else .041))
             static_colors.append(np.zeros((count,3),dtype=np.uint8))
             channel=performer.start+performer.channels
     count=Counter(p.family for p in scene.props)
@@ -219,6 +222,7 @@ def export(output, *, include_band=True):
         target=80 if family=="Matrix" else sum(targets)
         if count[family]<target:
             raise ValueError(f"{family} count {count[family]} below {target}")
+    obj_names, triangles=export_meshes(scene,assets)
     for obj in obj_names:
         ET.SubElement(objects,"view_object",name=Path(obj).stem,DisplayAs="Mesh",ObjFile=f"assets/{obj}",
                       MeshOnly="0",Brightness="100",Active="1",LayoutGroup="Default",

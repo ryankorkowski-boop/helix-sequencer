@@ -41,6 +41,7 @@ uniform vec3 eye;
 uniform vec3 sun;
 uniform vec2 finish;
 uniform float night;
+uniform float cast_fill;
 in vec3 world_position;
 in vec3 world_normal;
 in vec4 shadow_position;
@@ -70,6 +71,7 @@ void main() {
     float glint = pow(max(dot(n,half_angle),0.0),mix(72.0,8.0,finish.y));
     float fresnel = pow(1.0-max(dot(n,view),0.0),3.2);
     vec3 base = material*tint;
+    base += material * cast_fill * mix(0.06, .59, night) * (0.45+0.45*fill+.1*lit);
     base += finish.x*(.32+fresnel*.78)*(mix(vec3(.29,.48,.68),vec3(.10,.24,.44),night))*up;
     base += warm * glint*(0.04+finish.x*.25)*shadow;
     float haze = smoothstep(120.0,430.0,distance(p,eye))*mix(.13,.12,night);
@@ -154,7 +156,7 @@ class Renderer:
         self.shadow_geometry=[]
         self.geometry=[]
         scene=trimesh.load_scene(show/"assets/Infinity_Park.glb", process=False)
-        for polygon in scene.geometry.values():
+        for name,polygon in scene.geometry.items():
             vertices=polygon.vertices[polygon.faces]
             # Split face normals preserve trim, molded features and broad roof facets.
             normals=np.repeat(polygon.face_normals[:,None,:],3,axis=1)
@@ -163,7 +165,7 @@ class Renderer:
             shadow=self.ctx.vertex_array(self.shadow_program,[(data,"3f 12x","position")])
             mat=polygon.visual.material
             self.geometry.append((vao,tuple(mat.baseColorFactor[:3]/255),
-                                  (float(mat.metallicFactor),float(mat.roughnessFactor))))
+                                  (float(mat.metallicFactor),float(mat.roughnessFactor)),float(name.startswith("Cast_"))))
             self.shadow_geometry.append(shadow)
         bindings=np.load(show/"rgb_bindings.npz",allow_pickle=False)
         self.static_rgb=bindings["static_rgb"]
@@ -193,9 +195,10 @@ class Renderer:
         self.mesh["eye"].value=tuple(eye)
         self.mesh["night"].value=float(night)
         self.mesh["shadow_map"].value=0
-        for vao,color,finish in self.geometry:
+        for vao,color,finish,is_cast in self.geometry:
             self.mesh["material"].value=color
             self.mesh["finish"].value=finish
+            self.mesh["cast_fill"].value=is_cast
             vao.render()
         self.lights["camera"].write(matrix_bytes(matrix))
         self.lights["pixels_per_metre"].value=self.width/camera["width"]

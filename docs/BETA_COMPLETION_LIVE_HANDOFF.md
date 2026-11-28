@@ -699,3 +699,5 @@ The baseline park engineering videos and 627,045-channel native FSEQ were reprod
 
 ### Infinity park review · November 28
 Reviewed all eight cameras from native run 46143597856 at 85d2537a. Source FSEQ recorded 1,392 changing drummer channels, 6,270 bass and 7,518 guitar. Piano, lead and harmony had zero changing channels. The previous two-pass preview wrote glow depth before drawing the bright LED cores. Corrected tools/infinity_park/render.py to set the depth mask on the actual framebuffer. This changes preview compositing only; native channel data, architecture and audio remain intact. Four focused park tests passed. Local arena replay now shows distinct snowmen and instruments, but all six roles, drummer contacts and independent vocals remain visually unverified. Full production render remains pending.
+
+The Infinity stage adds the retained solid snowmen and instrument meshes. The canonical drummer's existing contact regions determine its physical kit placement. Full-song audio analysis completed in the earlier execution environment, and full production remains gated on short visual and source verification.

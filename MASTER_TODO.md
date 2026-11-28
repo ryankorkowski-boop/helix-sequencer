@@ -1331,3 +1331,13 @@ Android manual packaging gate implemented in 442d26c3cdae90c252fd65b8926f056bfd3
 
 ### Infinity park review · November 28
 Reviewed all eight cameras from native run 46143597856 at 85d2537a. Source FSEQ recorded 1,392 changing drummer channels, 6,270 bass and 7,518 guitar. Piano, lead and harmony had zero changing channels. The previous two-pass preview wrote glow depth before drawing the bright LED cores. Corrected tools/infinity_park/render.py to set the depth mask on the actual framebuffer. This changes preview compositing only; native channel data, architecture and audio remain intact. Four focused park tests passed. Local arena replay now shows distinct snowmen and instruments, but all six roles, drummer contacts and independent vocals remain visually unverified. Full production render remains pending.
+
+## November 28 · Give the Infinity concert cast solid stage geometry
+
+**Goal and changes.** Add the performer and kit geometry to the editable Infinity scene and bind it to the existing native band. The fixed concert camera can see the centered drummer and separate singer positions. The renderer adds base illumination to the stage bodies and retains the native RGB cores.
+
+**Preserved behavior.** The canonical drummer silhouette, rotating strike assignments, recorded audio clocks, native channel addresses, and six-role cast remain in use. Native sequencer data still drives the animated lighting.
+
+**Evidence.** The previous compositor fix produced a verified three-second native bundle in run 46146536841. The stage integration places the solid geometry around the same native channels and keeps the test for coordinate alignment.
+
+**Limitations and risks.** The solid bodies provide staging geometry. Instrument contacts and the original planar drummer poses remain sampled native surfaces. The production track needs source-qualified independent vocals and the remaining kit/visual verification. The running Infinity handoff records all links and gates.
