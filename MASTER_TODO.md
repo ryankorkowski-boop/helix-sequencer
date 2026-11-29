@@ -2,6 +2,15 @@
 
 Release status lives in `BETA_1_4_RELEASE_CHECKLIST.md`. Release is not approved.
 
+## November 29 · R07 — Test steady authored band materials without changing the show
+
+**Goal:** Clear the stale full-suite assertion on #264 without restoring artificial brightness pumping.
+**Changed files:** `tests/test_approval_collection.py` and this ledger.
+**Preserved:** Runtime exporter, effect settings, source timing, instrument and performer routing; no change to engine, packaging, or release gates.
+**New coverage:** The fixture now seeds a timed bass-string effect and checks that its XML is unchanged and not duplicated. The body must emit exactly one native `On` effect across 0–1,000 ms, with fixed 90% brightness, the authored color, and the static-material role. Reuses the steady-effect contract already reflected in draft #271 (`4571172d`).
+**Evidence:** At #264 head `97e2d677`, the original test failed locally because it expected three 400 ms brightness segments instead of one held effect. After the test update, `python -m pytest -q tests/test_approval_collection.py tests/test_xlights_effect_contract.py` passed (19 tests, Python 3.12). Prior full CI: [46073664321](https://github.com/ryankorkowski-boop/helix-sequencer/actions/runs/46073664321).
+**Limitations and risks:** This tests the XML contract, not performance or visuals. No fresh render is needed for the test-only change; full CI on this draft and independent native vocal/visual acceptance remain separate. If #268 or #271 is integrated, resolve the shared assertion once and retain the stronger instrument-preservation check.
+
 ## November 27 · Empty weaver layers were the 79% load
 
 **Cause:** Not a stall. The Infinity XSQ has 75,117 effect layers and 61,359 of them are empty. `run_variant` called `ensure_layer` for base, motion, and accent on every model and group before placing anything. xLights prints `Effects Loaded` after every layer, while the percent only moves when an effect node is loaded. At 600s it had walked about 93% of layers and 79% of effects.
