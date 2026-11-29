@@ -2,6 +2,14 @@
 
 Release status lives in `BETA_1_4_RELEASE_CHECKLIST.md`. Release is not approved.
 
+## November 29 · R04 — Keep late humanized string cues outside the clip
+
+**Goal:** Let Infinity export a 3,000 ms diagnostic when the standard bass path shifts a real 2,997 ms source attack past the end of the sequence.
+**Changed:** `tools/canonical_band_cues.py`, `tests/test_native_attack_gestures.py`, and this ledger.
+**Behavior:** The standard bass/guitar path counts well-formed intervals starting at or after the clip end as `out_of_clip_events` and omits them before writing effects. It never rewinds a strike onto the last frame. Existing tail clipping, in-range humanization, malformed-clock validation, idle complements, native-contact clocks, and keyboard ownership remain unchanged.
+**Evidence:** The added exact-EOF and late-cue test failed on the previous exporter. On the unchanged Potassium no-keys plan, the updated arranger now writes an editable XSQ and reports one omission; its XSQ and layout match the diagnostic replay that removed just that cue. The full-mix XSQ and layout are byte-identical to the unpatched run. See [the source-bound reproduction](https://github.com/ryankorkowski-boop/helix-sequencer/issues/272#issuecomment-7257545623).
+**Limitations and risks:** Editability and XML timings are verified, not decoded FSEQ/MP4. Native follow-up needs the pinned xLights version and a display-capable runner using the matched diagnostic pair. Keyboard source attribution and drummer work are separate and not changed. No release approval.
+
 ## November 27 · Empty weaver layers were the 79% load
 
 **Cause:** Not a stall. The Infinity XSQ has 75,117 effect layers and 61,359 of them are empty. `run_variant` called `ensure_layer` for base, motion, and accent on every model and group before placing anything. xLights prints `Effects Loaded` after every layer, while the percent only moves when an effect node is loaded. At 600s it had walked about 93% of layers and 79% of effects.
