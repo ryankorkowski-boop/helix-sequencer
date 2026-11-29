@@ -218,6 +218,8 @@ def export_instruments(root, garden, plan, *, qualified_keyboard=False):
             sources = []
         else:
             sources = sorted(plan.get('cues',{}).get(key,[]), key=lambda e: e['start_ms'])
+            if role in ('bass', 'guitar'):
+                counts['out_of_clip_events'] = 0
         gestures = set()
         claimed_contacts = set()
         last_mallet_side='RIGHT'
@@ -252,6 +254,14 @@ def export_instruments(root, garden, plan, *, qualified_keyboard=False):
                 if not possible:
                     unmapped(source,'Pitch outside physical guitar string/fret range'); continue
                 parts=['STRING_'+str(possible[-1])]
+            if role in ('bass', 'guitar'):
+                start, end = int(source['start_ms']), int(source['end_ms'])
+                # Standard strings keep their humanized clock. A valid shifted
+                # attack can land wholly beyond the clip; do not pull it back
+                # onto the last frame. Let cue() clip tails and reject bad clocks.
+                if end > start >= duration:
+                    counts['out_of_clip_events'] += 1
+                    continue
             mapped=any([cue(p,source,'#FFF1AD' if role!='piano' else '#81EDFF',level) for p in parts])
             counts['mapped_events']+=int(mapped)
             if not mapped:

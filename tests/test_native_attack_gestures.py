@@ -76,3 +76,57 @@ def test_fast_adjacent_attacks_never_show_two_simultaneous_hands_on_one_side():
     assert effects(root,'ARM_LEFT_NOTE_48')[0].get('endTime')=='130'
     assert effects(root,'ARM_LEFT_NOTE_55')[0].get('startTime')=='130'
     assert effects(root,'NOTE_MIDI_48')[0].get('endTime')=='500'
+
+
+def string_scene(role):
+    stem = 'PLUCK' if role == 'bass' else 'STRUM'
+    model = SimpleNamespace(
+        name='HX_SNOW_STRING',
+        details={'review_role': role},
+        submodels={'STRING_2': [1], f'ARM_{stem}_ACTIVE': [2], f'ARM_{stem}_IDLE': [3]},
+    )
+    root = ET.fromstring(
+        '<xsequence><head><sequenceDuration>3</sequenceDuration></head>'
+        '<DisplayElements/><ElementEffects/></xsequence>'
+    )
+    return model, root, stem
+
+
+def string_times(root, part):
+    return [(int(e.get('startTime')), int(e.get('endTime'))) for e in
+            root.findall(f'./ElementEffects/Element[@name="HX_SNOW_STRING/{part}"]/EffectLayer/Effect')]
+
+
+def test_standard_string_cues_skip_at_and_past_eof_but_keep_crossing_tail():
+    for role, lane, kind, pitch in (
+        ('bass', 'bassist', 'pluck', 57), ('guitar', 'guitarist', 'picking', 52)
+    ):
+        model, root, hand = string_scene(role)
+        base = dict(kind=kind, pitch_midi=pitch, string_index=3)
+        cues = [
+            dict(base, start_ms=300, end_ms=600, source_start_ms=276),
+            dict(base, start_ms=2900, end_ms=3100, source_start_ms=2876),
+            dict(base, start_ms=3000, end_ms=3180, source_start_ms=2976),
+            dict(base, start_ms=3021, end_ms=3331, source_start_ms=2997),
+        ]
+        receipt = export_instruments(root, SimpleNamespace(models=[model]), {'cues': {lane: cues}})
+        summary = receipt['models'][model.name]
+        assert summary['source_events'] == 4
+        assert summary['mapped_events'] == 2
+        assert summary['out_of_clip_events'] == 2
+        assert summary['unmapped_pitch_events'] == 0
+        assert string_times(root, 'STRING_2') == [(300, 600), (2900, 3000)]
+        assert string_times(root, 'INSTRUMENT_IDLE_STRING_2') == [(0, 300), (600, 2900)]
+        assert string_times(root, f'ARM_{hand}_ACTIVE') == [(300, 390), (2900, 2990)]
+        assert string_times(root, f'ARM_{hand}_IDLE') == [(0, 300), (390, 2900), (2990, 3000)]
+
+
+def test_standard_strings_still_reject_invalid_intervals():
+    import pytest
+
+    for start, end in ((-1, 120), (120, 120), (3021, 3000), (3021, 3021)):
+        model, root, _ = string_scene('bass')
+        with pytest.raises(ValueError, match='Invalid production musician clock'):
+            export_instruments(root, SimpleNamespace(models=[model]), {'cues': {'bassist': [
+                dict(start_ms=start, end_ms=end, string_index=3, kind='pluck'),
+            ]}})
