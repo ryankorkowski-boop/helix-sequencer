@@ -26,6 +26,7 @@ from tools.build_drummer_v3_png_layers import (
 from tools.drummer_v3_visual_masks import (
     exact_geometry,
     idle_art_key,
+    kick_color_projections,
 )
 
 DEFAULT_SPEC = ROOT / "fixtures" / "band_geometry" / "drummer_v3_pose_spec.json"
@@ -224,6 +225,20 @@ def build_xmodel(spec: dict[str, Any], source_path: Path, xmodel_path: Path) -> 
                 "line0": _ranges(nodes),
             },
         )
+
+    # Keep the existing physical surface and aggregate target unchanged.
+    # A node with both colors follows the higher source-art occupancy.
+    rim, center = kick_color_projections(source, exact_surfaces_full["KICK_SURFACE"], (width, height))
+    kick_nodes = surface_nodes["KICK_SURFACE"]
+    rim_nodes = {node for node in kick_nodes
+                 if rim.flat[node - 1] >= center.flat[node - 1]}
+    if any(not (rim.flat[node - 1] or center.flat[node - 1]) for node in kick_nodes):
+        raise ValueError("Kick color projection lost a canonical surface node")
+    for name, nodes in (("KICK_RIM", rim_nodes), ("KICK_CENTER", kick_nodes - rim_nodes)):
+        ET.SubElement(submodels, "subModel", {
+            "name": _prefixed(name), "layout": "ranges", "type": "ranges",
+            "line0": _ranges(nodes),
+        })
 
     for name, nodes in actuator_nodes.items():
         ET.SubElement(

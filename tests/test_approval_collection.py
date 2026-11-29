@@ -61,7 +61,10 @@ def test_real_drum_classes_do_not_collapse_to_one_tom_or_hihat_sticks():
     assert len(report['unresolved_events'])==1
     effects=list(sequence.root.iter('Effect'))
     actual=[e for e in effects if e.get('sourceMethod')=='retained_production_drum_plan']
-    assert any(e.get('sourceStartMs')=='103' and e.get('sourceComponent').endswith('KICK_SURFACE') for e in actual)
+    kicks=[e for e in actual if e.get('sourceStartMs')=='103']
+    assert {e.get('sourceComponent').removeprefix('HX_SNOWMAN_DRUMMER_V3_') for e in kicks} == {
+        'KICK_RIM', 'KICK_CENTER'
+    }
     assert any(e.get('sourceStartMs')=='301' and e.get('sourceComponent').endswith('HI_HAT_FOOT') for e in actual)
     assert not any('HI_HAT' in e.get('sourceComponent','') and 'STICK' in e.get('sourceComponent','') for e in actual)
 
@@ -275,3 +278,38 @@ def test_advanced_customer_props_follow_geometry_not_global_pulses():
     starter=SimpleNamespace(name='STARTER',zone='HOUSE',kind='pixel',display='Custom',
                             points=points,details={},submodels={})
     assert parts_for(starter)==['ALL']
+
+
+def test_kick_rim_and_snowflake_keep_native_clock_and_legacy_fallback():
+    garden=build_layout(7)
+    model=next(m for m in garden.models if m.details.get("review_role")=="drummer")
+    prefix="HX_SNOWMAN_DRUMMER_V3_"
+    rim, center, surface = (set(model.submodels[prefix+s]) for s in ("KICK_RIM","KICK_CENTER","KICK_SURFACE"))
+    assert rim and center and rim.isdisjoint(center)
+    assert rim | center == surface == set(model.submodels[prefix+"KICK"])
+    assert len(surface)==180 and surface.isdisjoint(model.submodels[prefix+"SNARE_SURFACE"])
+    kick=dict(start_ms=200,end_ms=400,kind="kick",velocity=.8)
+    seq=NativeSequence(garden,1,"","test")
+    report=export_drums(seq.root,garden,{"cues":{"drummer":[kick]}})
+    assert report["component_events"]=={"KICK":1}
+    def lane(suffix):
+        return seq.root.findall(f"ElementEffects/Element[@name='{model.name}/{prefix}{suffix}']/EffectLayer/Effect")
+    assert not lane("KICK_SURFACE")
+    for name,color in (("KICK_RIM","#DC2D1C"),("KICK_CENTER","#2387D2")):
+        events=lane(name)
+        assert [(e.get("startTime"),e.get("endTime")) for e in events]==[
+            ("200","400"),("0","200"),("400","1000")]
+        assert all(color in e.get("palette","") for e in events)
+        assert "Eff_On_Start=85" in events[0].get("settings","")
+        assert "Eff_On_End=12" in events[0].get("settings","")
+        assert events[0].get("sourceMethod")=="retained_production_drum_plan"
+    seq=NativeSequence(garden,1,"","test")
+    export_drums(seq.root,garden,{"cues":{"drummer":[]}})
+    assert all(len(lane(name))==1 and lane(name)[0].get("sourceMethod")=="nonmusical_kit_visibility"
+               for name in ("KICK_RIM","KICK_CENTER"))
+    model.submodels.pop(prefix+"KICK_CENTER")
+    seq=NativeSequence(garden,1,"","test")
+    export_drums(seq.root,garden,{"cues":{"drummer":[kick]}})
+    assert not lane("KICK_RIM")
+    assert len(lane("KICK_SURFACE"))==3
+    assert "#BFEAFF" in lane("KICK_SURFACE")[0].get("palette","")

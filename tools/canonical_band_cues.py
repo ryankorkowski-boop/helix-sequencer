@@ -5,6 +5,7 @@ events. Source detector confidence/limitations remain in the retained band plan.
 """
 import xml.etree.ElementTree as ET
 from xlights.xsq_writer import EffectTemplate, add_effect
+from tools.drummer_v3_visual_masks import KICK_CENTER_RGB, KICK_RIM_RGB
 
 
 def refresh_models(garden, layout):
@@ -48,6 +49,14 @@ def export_drums(root, garden, plan):
             effect.set('sourceComponent',part);effect.set('sourceStartMs',str(a))
         windows.setdefault(part,[]).append((a,b))
     prefix='HX_SNOWMAN_DRUMMER_V3_'
+    kick_lanes = (prefix+'KICK_RIM', prefix+'KICK_CENTER')
+    kick_colors = {lane:'#%02X%02X%02X' % rgb
+                   for lane, rgb in zip(kick_lanes, (KICK_RIM_RGB, KICK_CENTER_RGB))}
+    # Activate the split only when it is an exact partition of the original
+    # surface. A legacy or partially imported layout keeps the old behavior.
+    rim, center = (set(model.submodels.get(lane, ())) for lane in kick_lanes)
+    split_kick = bool(rim and center and not rim & center and
+                      rim | center == set(model.submodels.get(prefix+'KICK_SURFACE', ())))
     snare_index = 0
     crash_index = 0
     for cue in plan.get('cues',{}).get('drummer',[]):
@@ -77,23 +86,27 @@ def export_drums(root, garden, plan):
             continue
         a,b=int(cue['start_ms']),min(duration,int(cue['end_ms']))
         level=max(.1,min(1,float(cue.get('velocity',.8))))
-        parts=[prefix+component+'_SURFACE']
+        parts=list(kick_lanes) if component=='KICK' and split_kick else [prefix+component+'_SURFACE']
         if component=='HI_HAT':parts.append(prefix+'HI_HAT_FOOT')
         elif component not in ('KICK',):
             pose=('SNARE_RIGHT' if snare_index%2 else 'SNARE') if component=='SNARE' else component
             parts += [prefix+pose+'_ARM_STICK_WOOD',prefix+pose+'_ARM_STICK_NEUTRAL']
         if component=='SNARE':snare_index+=1
         for part in parts:
-            emit(part,a,b,'#E8C883' if 'CYMBAL' in component or component in ('HI_HAT','RIDE') else '#BFEAFF',level,max(.03,level*.15),source=cue)
+            color = ('#E8C883' if 'CYMBAL' in component or component in ('HI_HAT','RIDE')
+                     else '#BFEAFF')
+            emit(part,a,b,kick_colors.get(part,color),level,max(.03,level*.15),source=cue)
         counts[component]=counts.get(component,0)+1
     # Each kit surface remains visible through genuine event complements.
     for component in ('KICK','SNARE','HI_HAT','TOM_HIGH','TOM_MID','TOM_FLOOR','CYMBAL_LEFT','CYMBAL_RIGHT','RIDE'):
-        part=prefix+component+'_SURFACE';cursor=0
-        original=list(windows.get(part,[]))
-        for a,b in sorted(original):
-            if a>cursor:emit(part,cursor,a,'#A8BECB',.25)
-            cursor=max(cursor,b)
-        if cursor<duration:emit(part,cursor,duration,'#A8BECB',.25)
+        parts = kick_lanes if component=='KICK' and split_kick else (prefix+component+'_SURFACE',)
+        for part in parts:
+            cursor=0
+            color=kick_colors.get(part,'#A8BECB')
+            for a,b in sorted(list(windows.get(part,[]))):
+                if a>cursor:emit(part,cursor,a,color,.25)
+                cursor=max(cursor,b)
+            if cursor<duration:emit(part,cursor,duration,color,.25)
     return dict(source='retained production band plan',component_events=counts,
         unresolved_events=unresolved,hi_hat_is_foot_only=True,
         cymbal_side='alternating left/right staging assignment; source side unverified',

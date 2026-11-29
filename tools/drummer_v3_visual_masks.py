@@ -290,6 +290,28 @@ def _rgb_hue(rgb: tuple[int, int, int]) -> int:
     return int(Image.new("RGB", (1, 1), rgb).convert("HSV").getpixel((0, 0))[0])
 
 
+# RGB anchors from the canonical painted/wireframe artwork. They are also
+# the native palette colors for the two exclusive kick lanes.
+KICK_RIM_RGB = (220, 45, 28)
+KICK_CENTER_RGB = (35, 135, 210)
+
+
+def _kick_hues(hue: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    return (
+        _hue_distance(hue, _rgb_hue(KICK_RIM_RGB)) <= 20,
+        _hue_distance(hue, _rgb_hue(KICK_CENTER_RGB)) <= 24,
+    )
+
+
+def kick_color_projections(source: Image.Image, surface: Image.Image,
+                           size: tuple[int, int]) -> tuple[np.ndarray, np.ndarray]:
+    """Return BOX occupancy for original red rim and blue snowflake pixels."""
+    hsv = np.asarray(source.convert("RGB").convert("HSV"))
+    selected = (np.asarray(surface) > 0) & (hsv[..., 1] >= 48) & (hsv[..., 2] >= 24)
+    return tuple(np.asarray(Image.fromarray(np.where(mask & selected, 255, 0).astype(np.uint8))
+                            .resize(size, Image.Resampling.BOX)) for mask in _kick_hues(hsv[..., 0]))
+
+
 def refine_surface_to_source_art(
     source: Image.Image,
     authored_surface: Image.Image,
@@ -311,8 +333,7 @@ def refine_surface_to_source_art(
     if target.endswith("_KICK"):
         # The canonical kick is a red/orange ring with a blue snowflake inside.
         # Preserve both source colors instead of painting a replacement circle.
-        red = (_hue_distance(hue, _rgb_hue((220, 45, 28))) <= 20)
-        blue = (_hue_distance(hue, _rgb_hue((35, 135, 210))) <= 24)
+        red, blue = _kick_hues(hue)
         selected = authored & (sat >= 48) & (val >= 24) & (red | blue)
     else:
         color = TARGET_OUTLINE_RGB.get(target)
