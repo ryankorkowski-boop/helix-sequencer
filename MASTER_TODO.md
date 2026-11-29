@@ -1360,3 +1360,11 @@ Reviewed all eight cameras from native run 46143597856 at 85d2537a. Source FSEQ 
 **Evidence.** [Run 46197317118](https://github.com/ryankorkowski-boop/helix-sequencer/actions/runs/46197317118) artifact 15284069006 produced all eight decoded 1080p 30 fps review videos and the editable short native layout and sequence. Native export took 34.559 seconds for 627,045 channels. The local production candidate compiled 740,753 effects in 76.639 seconds. Focused tests passed and Blender imported the revised GLB.
 
 **Limitations and risks.** Public runner intake for the original recording failed. The full sequence has no pinned-native render proof. The ride, high and mid tom cues and independent singer motion remain unresolved. The [Infinity handoff](docs/INFINITY_AUTONOMOUS_HANDOFF.md) retains the links and open gates.
+
+## November 29 · Restore the canonical red kick rim and blue center (B03)
+
+**Goal and changes.** Split the existing 180-node kick surface into 80 source-red rim and 100 source-blue snowflake nodes. The asset generator follows source-color BOX occupancy within the original isolated surface. The exported xmodel only adds two aliases. The shared canonical cue adapter routes the identical retained clock and decay through these disjoint lanes when both exactly partition the existing surface. Legacy/partial layouts keep the old aggregate surface. Add a focused exporter regression and the isolated branch-only native Potassium 61–64 s verification with two pre-hashed CC0 excerpts; the native audit reads real FSEQ RGB values for the two color lanes.
+
+**Preserved behavior.** Existing drum geometry, channel addresses, pose mappings, cue clock, brightness envelope, detection, other instruments, release behavior, and the old aggregate aliases stay intact. No new kick-pedal pose or additional performer. Two kick lanes represent one retained event, not two.
+
+**Local evidence.** 27 focused tests passed. Both real diagnostic HPSS mixes exported editable Infinity XSQ. Full mix wrote one retained kick to both lanes at 2677–2904 ms; the no-kick version wrote only idle. The synthetic unit probe validates timing, color, decay, exclusivity and fallback. Native Actions is a separate gate; a three-second partial fixture cannot qualify all nine kit lanes or recall, and visual approval remains with the owner.

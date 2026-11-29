@@ -1,0 +1,3 @@
+# Potassium, 61–64 s: CC0 kick-dropout test
+
+Software-Entwicklungskit, [Potassium](https://github.com/ichbinsoftware/everythingisfree/blob/main/src/4.Potassium/README.md), CC0-1.0. Both clips are the same fixed-gain 1/8 mix of labeled production stems described in [E10](https://github.com/ryankorkowski-boop/helix-sequencer/issues/272#issuecomment-7255998058), except that the negative removes only the kick stem. These are only the two three-second test excerpts, not the released master or any isolated source tracks. The workflow restores and verifies the exact PCM24 WAVs before sequencing. HPSS in this run is diagnostic, not verified stem separation.
