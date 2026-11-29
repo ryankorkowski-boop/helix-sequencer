@@ -1360,3 +1360,15 @@ Reviewed all eight cameras from native run 46143597856 at 85d2537a. Source FSEQ 
 **Evidence.** [Run 46197317118](https://github.com/ryankorkowski-boop/helix-sequencer/actions/runs/46197317118) artifact 15284069006 produced all eight decoded 1080p 30 fps review videos and the editable short native layout and sequence. Native export took 34.559 seconds for 627,045 channels. The local production candidate compiled 740,753 effects in 76.639 seconds. Focused tests passed and Blender imported the revised GLB.
 
 **Limitations and risks.** Public runner intake for the original recording failed. The full sequence has no pinned-native render proof. The ride, high and mid tom cues and independent singer motion remain unresolved. The [Infinity handoff](docs/INFINITY_AUTONOMOUS_HANDOFF.md) retains the links and open gates.
+
+## November 29 · Reproduce the matched Potassium native keyboard diagnostic (R04 / E15)
+
+**Goal and changes.** `tools/build_potassium_keyboard_fixture.py` reconstructs the verified 114–117 s CC0 full and no-keys mixes from six hash-pinned publisher stems. `.github/workflows/potassium-native-diagnostic.yml` is restricted to the isolated Dot diagnostic branch. It runs the existing master/Infinity adapter on each blind clip, then uses the existing pinned xLights FSEQ verifier and Arena video renderer to preserve XSQ, layout, FSEQ, MP4, receipts, and logs.
+
+**Preserved behavior.** No new engine, source classifier, performer gate, production renderer, layout mapping, or packaging change. Fixed-gain mixes do not normalize or give the sequencer the isolated reference stems. This is a diagnostic HPSS run, not a neural-stem or production acceptance run.
+
+**Evidence and next step.** The earlier #274 fixture runs already prove editable export and no invented end-frame bass cue; they did not launch a native display. This branch enables the same paired input on a display-capable runner. Inspect the exact run and report both keyboard-cue routing and native performer-channel activity before drawing a conclusion. Keyboard inactivity in both variants would indicate a missed positive, not a successful detector gate.
+
+**Limitations and risk.** Only one three-second pair. Licensing/provenance, native rendering and owner visual approval are independent. Source downloads are fail-closed on hash mismatch. Existing audio-dependent effects can respond differently when keys are removed; unchanged nontarget cues are not assumed. Do not advance to long renders unless the applicable short gate passes.
+
+**Runner intake follow-up.** [Run 46298708685](https://github.com/ryankorkowski-boop/helix-sequencer/actions/runs/46298708685) installed the display prerequisites but the publisher returned HTTP 403 for the first stem on Actions. The directly rebuilt, hash-verified CC0 114–117 s pair is now available as lossless test fixtures with provenance; no complete media or source stems are vendored. Bundled and rebuilt WAVs matched byte for byte locally. The runner verifies both original E10 WAV hashes before sequencing; all native acceptance and owner approval remain pending.
