@@ -46,18 +46,31 @@ def music(g, first, role, zone, *, axis="x", phase=0, direction=1):
 
 
 def centerpiece(g):
-    # True 20 design-foot helix, 8-foot diameter. 88 independent rung submodels.
-    g.dna("HELIX_HERO_20FT_PIANO_DOUBLE_HELIX", 0, 4, 20, 4, 8.8, 880, "HELIX_NOTE_LADDER")
-    m = g.models[-1]
+    # Slender 20-foot DNA ladder: 1.5 turns, 6-foot diameter, 88 note levels.
+    t=np.linspace(0,1,880)
+    theta=math.tau*1.5*t
+    a=np.c_[3*np.cos(theta),20*t,4+3*np.sin(theta)]
+    b=np.c_[-3*np.cos(theta),20*t,4-3*np.sin(theta)]
+    points=[*a,*b]
+    colors=["#45B6FF"]*880+["#9459E8"]*880
+    subs={"STRAND_A":list(range(1,881)),"STRAND_B":list(range(881,1761)),"RUNGS":[]}
+    for idx in np.linspace(0,879,88,dtype=int):
+        ids=list(range(len(points)+1,len(points)+6))
+        points.extend(np.linspace(a[idx],b[idx],7)[1:-1])
+        colors.extend(["#E6B94F"]*5)
+        subs["RUNGS"].extend(ids)
+    g.custom("HELIX_HERO_20FT_PIANO_DOUBLE_HELIX",points,"HELIX_NOTE_LADDER",
+             "Slender 1.5-turn double helix with 88 crossbars",colors,subs,
+             details={"double_helix":True,"ring":False,"strand_nodes":880,
+                      "rung_count":88,"height_ft":20,"turns":1.5})
+    m=g.models[-1]
     from models.approval_layouts import pitch_rungs
     pitch_rungs(m)
-    music(g, len(g.models)-1, "keyboardist", "HELIX_NOTE_LADDER", axis="y")
-    m.details.update(showcase_group="00_CENTERPIECE_PIANO", keyboard_pitch_rungs=True,
-                     physical_height_ft=20, diameter_ft=8, vertical_note_intent=True)
-    # The note ladder has actual editable MIDI submodel addresses; mapping
-    # from extracted note onsets must be established by native review.
-    g.star("HELIX_HERO_NORTH_STAR", 0, 25, 4, 5, "HERO_CROWN", tips=8)
-    music(g, len(g.models)-1, "keyboardist", "HERO_CROWN")
+    music(g,len(g.models)-1,"keyboardist","HELIX_NOTE_LADDER",axis="y")
+    m.details.update(showcase_group="00_CENTERPIECE_PIANO",keyboard_pitch_rungs=True,
+                     physical_height_ft=20,diameter_ft=6,vertical_note_intent=True)
+    g.star("HELIX_HERO_NORTH_STAR",0,25,4,5,"HERO_CROWN",tips=8)
+    music(g,len(g.models)-1,"keyboardist","HERO_CROWN")
 
 
 def forest(g, *, flavor, rows=3, density=8, depth=-8, spread=130):
