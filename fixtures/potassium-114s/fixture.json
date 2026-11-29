@@ -1,0 +1,40 @@
+{
+  "source": "Software-Entwicklungskit \u2014 Potassium",
+  "license": "CC0-1.0",
+  "license_url": "https://github.com/ichbinsoftware/everythingisfree/blob/main/src/4.Potassium/README.md",
+  "rate_hz": 48000,
+  "offset_samples": 5472000,
+  "frames": 144000,
+  "gain_per_stem": 0.125,
+  "source_stems": {
+    "KEYS": {
+      "url": "https://potassium.ichbinsoftware.com/4.Potassium_Stem_KEYS.wav",
+      "sha256": "a47534c855ec0c01977dba6c4510bef2ef57b57f66f89ea2ec54085cd5282145"
+    },
+    "MALLET": {
+      "url": "https://potassium.ichbinsoftware.com/4.Potassium_Stem_MALLET.wav",
+      "sha256": "1f3bdebbdeadfedb5e6344b1cc5b6df254c158f896fd2df4f64602530c9b514b"
+    },
+    "KICK": {
+      "url": "https://potassium.ichbinsoftware.com/4.Potassium_Stem_KICK.wav",
+      "sha256": "d85112cbd9f770fbac1984b772c6cdcb3d72aaac6048ecb23cffe83912f2d72d"
+    },
+    "SNARE": {
+      "url": "https://potassium.ichbinsoftware.com/4.Potassium_Stem_SNARE.wav",
+      "sha256": "74311914845ec6abee58351ba99b807f5ca5e706b59a86536b5dbbccb921791c"
+    },
+    "VOX%20LEAD": {
+      "url": "https://potassium.ichbinsoftware.com/4.Potassium_Stem_VOX%20LEAD.wav",
+      "sha256": "7ce287ee45c1e2e700de0428c9dbd38786894fca70ae670cc5ccb6235be11a75"
+    },
+    "BGVOX%20ALT": {
+      "url": "https://potassium.ichbinsoftware.com/4.Potassium_Stem_BGVOX%20ALT.wav",
+      "sha256": "d2ff97ca901cab331d594942c8a99f55eb1ebef2a6c9e253c2cf05c5f85166da"
+    }
+  },
+  "output_sha256": {
+    "full.wav": "6eb502d37f5b1a18a169b3d55ee489864548f72270fb1d4b145d11a9e3a61c98",
+    "no-keys.wav": "995b303a773dc5fc5ce0926b01d3f8de40066af79c99c89e491313ddab4af888"
+  },
+  "max_subtraction_error_pcm24": 1.0
+}
