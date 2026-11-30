@@ -1,0 +1,31 @@
+name: Isolated native vocal mouth audit tests
+on:
+  pull_request:
+    paths:
+      - .github/workflows/native-vocal-activity-audit.yml
+      - tools/native_vocal_activity_bridge.py
+      - tools/vocal_mouth_activity_audit.py
+      - tools/quality/native.py
+      - tools/quality/native_stream.py
+      - tests/test_vocal_mouth_activity_audit.py
+      - tests/test_native_vocal_activity_bridge.py
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: native-vocal-audit-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+jobs:
+  isolated-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run bounded FSEQ and synthetic vocal-reference regressions
+        run: |
+          python -m pip install pytest
+          python -m compileall -q tools/native_vocal_activity_bridge.py tools/vocal_mouth_activity_audit.py
+          python -m pytest -q tests/test_vocal_mouth_activity_audit.py tests/test_native_vocal_activity_bridge.py
