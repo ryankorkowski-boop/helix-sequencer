@@ -59,9 +59,10 @@ def timeline_from_audio_analysis(analysis_path: str | Path, audio_path: str | Pa
         label, reason = item.get("section_type"), item.get("reason")
         if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) for v in (start, end, strength, confidence)):
             raise ValueError("invalid section values")
-        if not isinstance(label, str) or not label.strip() or not isinstance(reason, str):
+        if not isinstance(label, str) or not label.strip() or not isinstance(reason, str) or not reason.strip():
             raise ValueError("section requires label and provenance")
-        if "fallback" in reason or reason == "tail_fill" or confidence < 0.7:
+        normalized_reason = reason.strip().casefold()
+        if "fallback" in normalized_reason or normalized_reason == "tail_fill" or confidence < 0.7:
             raise ValueError("fallback or low-confidence sections require review, not automatic promotion")
         if start != previous_end or end <= start or end > duration_ms or not 0 <= strength <= 1 or not 0 <= confidence <= 1:
             raise ValueError("sections must cover audio continuously and have valid bounds")
