@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - .github/workflows/native-vocal-activity-audit.yml
+      - tools/native_mouth_selectors.py
+      - tests/test_native_mouth_selectors.py
       - tools/native_vocal_activity_bridge.py
       - tools/vocal_mouth_activity_audit.py
       - tools/quality/native.py
@@ -28,4 +30,4 @@ jobs:
         run: |
           python -m pip install pytest
           python -m compileall -q tools/native_vocal_activity_bridge.py tools/vocal_mouth_activity_audit.py
-          python -m pytest -q tests/test_vocal_mouth_activity_audit.py tests/test_native_vocal_activity_bridge.py
+          python -m pytest -q tests/test_vocal_mouth_activity_audit.py tests/test_native_vocal_activity_bridge.py tests/test_native_mouth_selectors.py
