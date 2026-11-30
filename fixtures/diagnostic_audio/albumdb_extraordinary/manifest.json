@@ -1,0 +1,276 @@
+{
+  "title": "01 Extraordinary",
+  "artist": "Tom McKenzie",
+  "dataset": "AlbumDB v1.0",
+  "creators": [
+    "McKenzie, Thomas",
+    "Moliner Juanpere, Eloi",
+    "Wright, Alec"
+  ],
+  "source": "https://doi.org/10.5281/zenodo.19683001",
+  "license": "CC-BY-4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "changes": "Original WAV bytes; separated into blind and reference directories.",
+  "archives": {
+    "masters_stereo.zip": {
+      "url": "https://zenodo.org/api/records/19683001/files/masters_stereo.zip/content",
+      "publisher_checksum": "md5:06ff09dfe1d03788c71071b419eb0366"
+    },
+    "stems_raw.zip": {
+      "url": "https://zenodo.org/api/records/19683001/files/stems_raw.zip/content",
+      "publisher_checksum": "md5:d38a9539f4a88559f4d7ef61c9b856d1"
+    }
+  },
+  "files": [
+    {
+      "path": "blind/01 - Extraordinary.wav",
+      "archive": "masters_stereo.zip",
+      "member": "masters_stereo/01 - Extraordinary.wav",
+      "bytes": 20151980,
+      "sha256": "9af83cd2b43bfca99d0a0d0b8e2e36f0e6f1f10c4e82a6b01c090a0fd0019114",
+      "sample_rate": 44100,
+      "frames": 5037984,
+      "channels": 2
+    },
+    {
+      "path": "reference/bass.wav",
+      "archive": "stems_raw.zip",
+      "member": "stems_raw/01 Extraordinary/bass.wav",
+      "bytes": 17237894,
+      "sha256": "2246a90fc7c8895af939a50ec5220746f58d5aab1bdb030d3c66dfaabe19e644",
+      "sample_rate": 44100,
+      "frames": 5037984,
+      "channels": 1
+    },
+    {
+      "path": "reference/bass_lo.wav",
+      "archive": "stems_raw.zip",
+      "member": "stems_raw/01 Extraordinary/bass_lo.wav",
+      "bytes": 17237894,
+      "sha256": "c5888646b883aefb889ec4afde1d0ad08c72c1c1c85d26a95460b0da1f47775f",
+      "sample_rate": 44100,
+      "frames": 5037984,
+      "channels": 1
+    },
+    {
+      "path": "reference/drums_kick.wav",
+      "archive": "stems_raw.zip",
+      "member": "stems_raw/01 Extraordinary/drums_kick.wav",
+      "bytes": 17237894,
+      "sha256": "db3178e096630ca2a7237642195d9b8005ca2a29d9323dc1b9219d87443f9923",
+      "sample_rate": 44100,
+      "frames": 5037984,
+      "channels": 1
+    },
+    {
+      "path": "reference/drums_overheads.wav",
+      "archive": "stems_raw.zip",
+      "member": "stems_raw/01 Extraordinary/drums_overheads.wav",
+      "bytes": 27313862,
+      "sha256": "5549f83c99e94d805a5dab03523ad053b6fa7f054539a1ddbd7914195df8752a",
+      "sample_rate": 44100,
+      "frames": 5037984,
+      "channels": 2
+    },
+    {
+      "path": "reference/drums_snare.wav",
+      "archive": "stems_raw.zip",
+      "member": "stems_raw/01 Extraordinary/drums_snare.wav",
+      "bytes": 17237894,
+      "sha256": "4b51424be6f23e5b08e2b43c52cb918f4ea1012769d091eefd6e19ecaa615677",
+      "sample_rate": 44100,
+      "frames": 5037984,
+      "channels": 1
+    },
+    {
+      "path": "reference/drums_snare_2.wav",
+      "archive": "stems_raw.zip",
+      "member": "stems_raw/01 Extraordinary/drums_snare_2.wav",
+      "bytes": 27313862,
+      "sha256": "ec0cdde3b15d0901ae07beaa3d1abff71ff6a2e266a6b17631fe24f926c99fdb",
+      "sample_rate": 44100,
+      "frames": 5037984,
+      "channels": 2
+    },
+    {
+      "path": "reference/drums_toms.wav",
+      "archive": "stems_raw.zip",
+      "member": "stems_raw/01 Extraordinary/drums_toms.wav",
+      "bytes": 17237894,
+      "sha256": "c4d32059f961fac986d2b89bc386de9b3dbd9479d37a14b281fc2381a6b787b5",
+      "sample_rate": 44100,
+      "frames": 5037984,
+      "channels": 1
+    },
+    {
+      "path": "reference/guitar_electric_lead.wav",
+      "archive": "stems_raw.zip",
+      "member": "stems_raw/01 Extraordinary/guitar_electric_lead.wav",
+      "bytes": 17237894,
+      "sha256": "70a699d1fb80957dc16376214abe70c41df3326dc13959c0926bedaa1c79925a",
+      "sample_rate": 44100,
+      "frames": 5037984,
+      "channels": 1
+    },
+    {
+      "path": "reference/guitar_electric_rhythm_2.wav",
+      "archive": "stems_raw.zip",
+      "member": "stems_raw/01 Extraordinary/guitar_electric_rhythm_2.wav",
+      "bytes": 17237894,
+      "sha256": "054b794fa299b72594df6607459fe6a386020ee38825c3794a860250ca0f28b3",
+      "sample_rate": 44100,
+      "frames": 5037984,
+      "channels": 1
+    },
+    {
+      "path": "reference/guitar_electric_rhythm_3.wav",
+      "archive": "stems_raw.zip",
+      "member": "stems_raw/01 Extraordinary/guitar_electric_rhythm_3.wav",
+      "bytes": 17237894,
+      "sha256": "5a5e3e73c2ba2ba50f1c2bfb28d6a035dab90332446fb6df59561940116fbe1a",
+      "sample_rate": 44100,
+      "frames": 5037984,
+      "channels": 1
+    },
+    {
+      "path": "reference/guitar_electric_rhythm_c.wav",
+      "archive": "stems_raw.zip",
+      "member": "stems_raw/01 Extraordinary/guitar_electric_rhythm_c.wav",
+      "bytes": 17237894,
+      "sha256": "a7e6331fb46668805549d311e755764ded06664aa458492a94422c97fce3e737",
+      "sample_rate": 44100,
+      "frames": 5037984,
+      "channels": 1
+    },
+    {
+      "path": "reference/guitar_electric_rhythm_l.wav",
+      "archive": "stems_raw.zip",
+      "member": "stems_raw/01 Extraordinary/guitar_electric_rhythm_l.wav",
+      "bytes": 17237894,
+      "sha256": "52660d258bf51ac1c0deaddae181f5f47932f4058810720384e21d6abab0a665",
+      "sample_rate": 44100,
+      "frames": 5037984,
+      "channels": 1
+    },
+    {
+      "path": "reference/guitar_electric_rhythm_l_2.wav",
+      "archive": "stems_raw.zip",
+      "member": "stems_raw/01 Extraordinary/guitar_electric_rhythm_l_2.wav",
+      "bytes": 17237894,
+      "sha256": "3b8e67a15e612169dc9aefa642062494ded26839071f32e2b859cc71842e2233",
+      "sample_rate": 44100,
+      "frames": 5037984,
+      "channels": 1
+    },
+    {
+      "path": "reference/guitar_electric_rhythm_r.wav",
+      "archive": "stems_raw.zip",
+      "member": "stems_raw/01 Extraordinary/guitar_electric_rhythm_r.wav",
+      "bytes": 17237894,
+      "sha256": "3848a6bb39f286bbfc4ed074260e4e2ee388564e260f78c5dd2c3f2bd14b6461",
+      "sample_rate": 44100,
+      "frames": 5037984,
+      "channels": 1
+    },
+    {
+      "path": "reference/guitar_electric_rhythm_r_2.wav",
+      "archive": "stems_raw.zip",
+      "member": "stems_raw/01 Extraordinary/guitar_electric_rhythm_r_2.wav",
+      "bytes": 17237894,
+      "sha256": "f570bb59fb48af7bcc23e6902c3efb0ba32deb0384c463f03e3698f451d88df9",
+      "sample_rate": 44100,
+      "frames": 5037984,
+      "channels": 1
+    },
+    {
+      "path": "reference/keys_synth_hi.wav",
+      "archive": "stems_raw.zip",
+      "member": "stems_raw/01 Extraordinary/keys_synth_hi.wav",
+      "bytes": 27313862,
+      "sha256": "155bdca2e2df5c5cbc40db7b79b58c6855775ad9083ac4bee21c318e240f6aee",
+      "sample_rate": 44100,
+      "frames": 5037984,
+      "channels": 2
+    },
+    {
+      "path": "reference/keys_synth_lo.wav",
+      "archive": "stems_raw.zip",
+      "member": "stems_raw/01 Extraordinary/keys_synth_lo.wav",
+      "bytes": 27313862,
+      "sha256": "c12d10e6b56fe309164f4b2d1425030a5353511809193808b042f2214a734159",
+      "sample_rate": 44100,
+      "frames": 5037984,
+      "channels": 2
+    },
+    {
+      "path": "reference/keys_synth_solo_3.wav",
+      "archive": "stems_raw.zip",
+      "member": "stems_raw/01 Extraordinary/keys_synth_solo_3.wav",
+      "bytes": 27313862,
+      "sha256": "078c1419d197de77dce429b4fff0b179c4cd4d198a0b7f0524566dff23a760d4",
+      "sample_rate": 44100,
+      "frames": 5037984,
+      "channels": 2
+    },
+    {
+      "path": "reference/keys_synth_solo_hi.wav",
+      "archive": "stems_raw.zip",
+      "member": "stems_raw/01 Extraordinary/keys_synth_solo_hi.wav",
+      "bytes": 27313862,
+      "sha256": "177bbdfb0e46a9e6b32d22879dca1a142304571387acd35721b0b4dee533e761",
+      "sample_rate": 44100,
+      "frames": 5037984,
+      "channels": 2
+    },
+    {
+      "path": "reference/keys_synth_solo_lo.wav",
+      "archive": "stems_raw.zip",
+      "member": "stems_raw/01 Extraordinary/keys_synth_solo_lo.wav",
+      "bytes": 27313862,
+      "sha256": "9957e5778c903b5eda1bb29c2add956b59925266864255964f7b3853f4eab6ab",
+      "sample_rate": 44100,
+      "frames": 5037984,
+      "channels": 2
+    },
+    {
+      "path": "reference/vox_backing_chorus_l.wav",
+      "archive": "stems_raw.zip",
+      "member": "stems_raw/01 Extraordinary/vox_backing_chorus_l.wav",
+      "bytes": 17237894,
+      "sha256": "12fabfe3f5f64495225c300417aba0f4d722ea78c0dad8656b78f1e95bd37282",
+      "sample_rate": 44100,
+      "frames": 5037984,
+      "channels": 1
+    },
+    {
+      "path": "reference/vox_backing_chorus_r.wav",
+      "archive": "stems_raw.zip",
+      "member": "stems_raw/01 Extraordinary/vox_backing_chorus_r.wav",
+      "bytes": 17237894,
+      "sha256": "81c90a4cd55970aaf173d05a94e4b042c50c83792a6d0eb1f8b6f3415a7d5faf",
+      "sample_rate": 44100,
+      "frames": 5037984,
+      "channels": 1
+    },
+    {
+      "path": "reference/vox_backing_verse.wav",
+      "archive": "stems_raw.zip",
+      "member": "stems_raw/01 Extraordinary/vox_backing_verse.wav",
+      "bytes": 17237894,
+      "sha256": "f35f912ed0132e56f8bc1854e2ea0a6b2c50f9b8380e31be70aa51813927a46c",
+      "sample_rate": 44100,
+      "frames": 5037984,
+      "channels": 1
+    },
+    {
+      "path": "reference/vox_lead.wav",
+      "archive": "stems_raw.zip",
+      "member": "stems_raw/01 Extraordinary/vox_lead.wav",
+      "bytes": 17237894,
+      "sha256": "81d0b79c954da5c5c6bc487b150e9bf49defe7c17adb7b9a0b08eaadba126420",
+      "sample_rate": 44100,
+      "frames": 5037984,
+      "channels": 1
+    }
+  ]
+}
