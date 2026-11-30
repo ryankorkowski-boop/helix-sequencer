@@ -56,7 +56,7 @@ def layout(path):
             WorldPosX=str(-6+i*12), WorldPosY="0", WorldPosZ="0",
             ScaleX="1",ScaleY="1",ScaleZ="1",PixelSize="2")
         ET.SubElement(model,"faceInfo",Name=FACE,Type="NodeRange",**{
-          **{"Mouth-"+k:v for k,v in MOUTH.items()},"Eyes-Open":"3-4", "Eyes-Closed":"3-4",
+          **{"Mouth-"+(k.lower() if k=="REST" else k):v for k,v in MOUTH.items()},"Eyes-Open":"3-4", "Eyes-Closed":"3-4",
           "FaceOutline":"1-2,5"})
     for tag in ("modelGroups","views","view_objects","palettes","layoutGroups","settings"):
         ET.SubElement(root,tag)
