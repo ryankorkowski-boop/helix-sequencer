@@ -69,9 +69,23 @@ def face_template(cue: dict, faces: list[SingingFace], palette: str | None) -> E
         candidates = [face for face in candidates if face.name == requested]
     for face in candidates:
         mapped = route_singing_faces([face])[0:1]
-        if not mapped or mouth not in mapped[0].phoneme_keys or any(char in face.name for char in (",", "=", "\n", "\r")):
+        if not mapped or any(char in face.name for char in (",", "=", "\n", "\r")):
             continue
-        attribute = mapped[0].phoneme_keys[mouth]
+        keys = mapped[0].phoneme_keys
+        attribute = keys.get(mouth)
+        # Only adapt explicitly sparse definitions with a known closed state.
+        # Never substitute an open mouth for silence or a closed consonant.
+        if attribute is None and len(set(keys.values())) <= 5 and "REST" in keys:
+            fallback = {
+                "A": ("E", "O", "ETC"), "E": ("A", "I", "ETC"),
+                "I": ("E", "A", "ETC"), "O": ("U", "WQ", "A", "ETC"),
+                "U": ("O", "WQ", "A", "ETC"), "WQ": ("U", "O", "A", "ETC"),
+                "FV": ("MBP", "REST"), "MBP": ("REST",),
+                "L": ("E", "A", "ETC"), "ETC": ("A", "E", "O"),
+            }
+            attribute = next((keys[k] for k in fallback.get(mouth, ()) if k in keys), None)
+        if attribute is None:
+            continue
         # xLights consumes the face's actual standard phoneme alias (e.g. AI).
         native_phoneme = attribute.replace("_", "-").split("-")[-1].upper()
         if native_phoneme in {'REST', 'ETC'}:
