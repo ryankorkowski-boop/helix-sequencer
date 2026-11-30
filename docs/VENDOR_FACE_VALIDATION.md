@@ -18,3 +18,12 @@ Sources:
 - [ ] Preserve harmony admission safeguards; no merge or release without approval.
 
 Synthetic tests in PR287 are not evidence of manufacturer compatibility.
+
+## Compatibility and permission policy (owner direction, 2026-11-30)
+- Production routing is manufacturer-neutral: discover standard native face definitions and capabilities at runtime from user-supplied layouts. Do not hardcode proprietary geometry, node maps, brand identifiers or artwork.
+- Distributed tests and initial demonstration videos use independently authored synthetic models and cleared audio. Do not copy vendor designs into synthetic fixtures.
+- Private compatibility testing of lawfully acquired models is subject to applicable terms; no assumption that download permits redistribution, public video or commercial use. Keep restricted assets outside the repository and public artifacts; retain required notices.
+- Do not remove attribution or rename copied assets to evade license obligations.
+- Owner intends to seek individual vendor permissions after independent lead/harmony/background vocal accuracy is demonstrated in a working video. Prepare a vendor-neutral proof first, with synchronized audio and native before/after footage, including overlap, exclusive singing and silence.
+- Do not contact vendors on the owner's behalf or publish vendor-specific footage without authorization and appropriate permissions.
+- Separate functional compatibility, license clearance and owner visual approval in the ledger. No claim of endorsement.
