@@ -28,6 +28,25 @@ def exclusive_face_targets(layout) -> set[str]:
     return reserved
 
 
+def production_face_rejection(cue: dict, exclusive_targets: set[str], *,
+                              distinct_vocal_inputs: bool) -> str | None:
+    """Protect a dedicated backing mouth from mixed-bus guesses in Master.
+
+    This is placement admission, not source verification. Explicit separate
+    inputs are already screened upstream; they remain unverified as identities.
+    The source-qualified and experimental review exporters do not use this gate.
+    """
+    target = str(cue.get("target_model", ""))
+    performer = str(cue.get("performer", ""))
+    if target not in exclusive_targets or performer not in {
+            "female_singer", "harmony_singer", "backup_singer"}:
+        return None
+    if (distinct_vocal_inputs
+            and cue.get("source_reason") == "distinct_user_supplied_stem_identity_unverified"):
+        return None
+    return "exclusive harmony face requires separately supplied vocal roles"
+
+
 def face_template(cue: dict, faces: list[SingingFace], palette: str | None) -> EffectTemplate | None:
     target = str(cue.get("target_model", ""))
     mouth = str(cue.get("mouth_shape", "")).removeprefix("mouth_").upper()

@@ -1387,3 +1387,27 @@ No production separator, conductor, confidence gate, existing choreography, nati
 renderer, or publication setting changed. The diagnostic threshold sweep is
 not product tuning. Independent roles, phonemes, native vocal motion and wider
 layouts remain unverified. Never infer a singer from a combined vocal bus.
+
+## November 30 · Keep mixed-bus guesses off the dedicated harmony mouth (E07/E12)
+
+**Goal.** Actual blind Extraordinary Master XSQ had 12 dedicated harmony effects
+from a combined-bus hypothesis and no lead effects. Of 873 active harmony frames
+under 50 ms reference binning, 348 had no labeled backing activity. The XML was
+parseable, but the full process later exited 137; this is not full-run acceptance.
+
+**Change.** Gate exclusive dedicated backing mouths at the existing Master
+Faces placement call in `core/effect_engine.py`, using the small policy in
+`core/native_face_instructions.py`. Keep candidate diagnostics, separate-input
+preview provenance, lead and nonexclusive faces, existing conductor, rendering,
+routing and package behavior unchanged. No model or confidence thresholds changed.
+
+**Evidence and limits.** 34 focused tests passed; post-run replay withheld the
+12 original combined-bus cues. The short real-audio Master run withheld one
+candidate and wrote an editable XSQ; the gate-disabled compact control already
+omitted that face, so the short XSQs are identical. No post-change native
+render or independent singer claim. See [vocal handoff](docs/VOCAL_INTELLIGENCE_LIVE_HANDOFF.md).
+
+**Optional review result (not admission):** A serial 43–73 s RoFormer run
+on the blind Demucs bus produced estimated clocks. 20 Hz proxy F1 was .926
+lead and .932 backing, but each lane fired four times when only the other
+labeled role was active. Keep the independent-source gate.
