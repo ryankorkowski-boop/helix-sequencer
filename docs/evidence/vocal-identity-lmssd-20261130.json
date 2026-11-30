@@ -1,0 +1,2167 @@
+{
+  "note": "Only anonymous source IDs, SHA-256 and summary measurements. No audio or embedding vectors are distributed.",
+  "model": {
+    "author_repo": "https://github.com/SonyCSLParis/ssl-singer-identity/tree/24751d11c6c169adc53be906fd36560df447f974",
+    "hf_revision": "55e09cdfcd733b1c01f2b94f316a0280995a909e",
+    "checkpoint": "contrastive-vc/model.pt",
+    "sha256": "b9f72bb45396412b75b9a0ff811f9ce48c577e524f85f8f0c8fd7a4c57c495fc",
+    "tested_versions": {
+      "torch": "2.5.1+cpu",
+      "torchvision": "0.20.1+cpu",
+      "nnAudio": "0.3.3"
+    }
+  },
+  "lmssd": {
+    "fixture": {
+      "reference": "Schw\u00e4r, Krause, Fast, Rosenzweig, Scherbaum and M\u00fcller. LM-SSD v1, https://doi.org/10.5281/zenodo.20287765. Recording CC BY 4.0; composition is a cover, rights for public render not established.",
+      "names": "3F and 1M anonymous simultaneous singers; T4 live guitar; MixA original dry publisher mix. No asserted lead/backing role.",
+      "sources": {
+        "a": {
+          "source": "https://zenodo.org/records/20287765/files/lm-ssd_v1.zip",
+          "member": "LM-SSD/audio/SSD040_SG_LM_C1_3F_T4.wav",
+          "crc32": "74abe6ff",
+          "size": 23959076,
+          "sha256": "4dce79183298ce17fccdafa87a87096ff2601b5642e76a8be5ac05cd95d8c6e3"
+        },
+        "b": {
+          "source": "https://zenodo.org/records/20287765/files/lm-ssd_v1.zip",
+          "member": "LM-SSD/audio/SSD040_SG_LM_C1_1M_T4.wav",
+          "crc32": "11fdda63",
+          "size": 23165276,
+          "sha256": "1a529d3dd697ca9fcb19e85dc7c9ccbe81c2191ef836329472bf7943f2533afb"
+        },
+        "cm_a": {
+          "source": "https://zenodo.org/records/20287765/files/lm-ssd_v1.zip",
+          "member": "LM-SSD/audio/SSD040_SG_CM_C1_3F_T4.wav",
+          "crc32": "705fe5e0",
+          "size": 23959076,
+          "sha256": "7cfa2eac91f96506a98d4b22bcc6595cf519be818854f7621ed1d3efb1088d67"
+        },
+        "cm_b": {
+          "source": "https://zenodo.org/records/20287765/files/lm-ssd_v1.zip",
+          "member": "LM-SSD/audio/SSD040_SG_CM_C1_1M_T4.wav",
+          "crc32": "110f3765",
+          "size": 23959076,
+          "sha256": "6c2509ecbb7e0a114208fb14eda42ddd7a46de98a7094e92968506207f54352e"
+        },
+        "mix": {
+          "source": "https://zenodo.org/records/20287765/files/lm-ssd_v1.zip",
+          "member": "LM-SSD/audio/SSD040_SG_MixA_C1_3F_1M_T4.wav",
+          "crc32": "798a0eb5",
+          "size": 47917416,
+          "sha256": "9e4fa9e6a6bd686b5729a4142558a7b19fb8db8847a7a9c9d1bc209366afa04b"
+        },
+        "guitar": {
+          "source": "https://zenodo.org/records/20287765/files/lm-ssd_v1.zip",
+          "member": "LM-SSD/audio/SSD040_SG_GP_C1_3F_1M_T4.wav",
+          "crc32": "9566b1c9",
+          "size": 23959076,
+          "sha256": "aceae4e4d3b734b0971b8c8bf90813489ce86d9a499d0da9d0c312a2f223d608"
+        }
+      },
+      "source_lengths": {
+        "a": 11979170,
+        "b": 11582270,
+        "cm_a": 11979170,
+        "cm_b": 11979170,
+        "mix": 11979170,
+        "guitar": 11979170
+      },
+      "local_alignment_contact_to_close": {
+        "a": [
+          [
+            130,
+            91,
+            0.6534352898597717
+          ],
+          [
+            240,
+            81,
+            0.6393725275993347
+          ],
+          [
+            140,
+            60,
+            0.5416043400764465
+          ],
+          [
+            210,
+            646,
+            -0.36692214012145996
+          ],
+          [
+            250,
+            20,
+            -0.5833548307418823
+          ],
+          [
+            230,
+            19,
+            -0.6687554121017456
+          ]
+        ],
+        "b": [
+          [
+            210,
+            -4,
+            0.8410245180130005
+          ],
+          [
+            130,
+            -2,
+            0.7934596538543701
+          ],
+          [
+            230,
+            -7,
+            0.7085245847702026
+          ],
+          [
+            220,
+            -3,
+            0.8332940936088562
+          ],
+          [
+            250,
+            -7,
+            0.7047427296638489
+          ],
+          [
+            240,
+            1,
+            0.9259276986122131
+          ]
+        ]
+      },
+      "time_context": [
+        133.45,
+        163.45
+      ],
+      "time_focus": [
+        146.45,
+        149.45
+      ],
+      "room_and_contact_note": "C1 close mics contain bleed and have physical delay. Individual contact mic activity (100\u20131200 Hz RMS, threshold 24 dB below each sensor 95th percentile), not a label of waveform separation quality or exact phoneme truth.",
+      "sensor_thresholds": [
+        0.014554063977116389,
+        0.01363807629038526
+      ],
+      "sensor_p95": [
+        0.2306663691997528,
+        0.21614894270896912
+      ],
+      "truth_states_neither_3F_1M_both": [
+        13,
+        8,
+        6,
+        33
+      ],
+      "frozen_truth": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        0,
+        0,
+        1,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        1,
+        1,
+        1,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        2
+      ],
+      "exports": {
+        "blinds/guitar_only.wav": "c982f3746fd08dfa99707bf5bf9f6f421570e701f6a89902d25af8a0c8a2ad21",
+        "blinds/original.wav": "f2e5513ced96fb8786ca3d7ca60db545183a1b6bfdbe060470abcd0cac32ce29",
+        "refs/a.wav": "66993b9fa9d243bd2493a2282618b255951a31d1b6199a75017138996fc02ee6",
+        "refs/b.wav": "e5573cf064bc435d38fe467f38bd745d24fd88b0630de655280b298a63d9e0bf",
+        "refs/cm_a.wav": "1f7d29e5aeb10ca0c00e36f60bad335dbfd0e26b9d4120fb8c5f4d27ae4b3d33",
+        "refs/cm_b.wav": "0b651c2f579eb6cf051aeb19dd8eea6cba3682ef8c21629445fd82443d36837e",
+        "refs/guitar.wav": "916f4c90c636bf823122740f4a317496c10e64f2a7ea2fee700b55a14b2803f2"
+      }
+    },
+    "blinded-receipt": {
+      "guitar_only": {
+        "original": "c982f3746fd08dfa99707bf5bf9f6f421570e701f6a89902d25af8a0c8a2ad21",
+        "archive_mdx": "b9790d449293ba340af14ec5332836e3d4e696869b3500ab76fd0c7477e363fe",
+        "gain": 1.1111111111111112,
+        "input_role": "d83648da14fad82f1e51747e8d12a3df9aff8f9883d18c7d811dd557e6fc9005"
+      },
+      "original": {
+        "original": "f2e5513ced96fb8786ca3d7ca60db545183a1b6bfdbe060470abcd0cac32ce29",
+        "archive_mdx": "f29e80966e495c6734ec67afe0f0dec37d1ae183f7f1c4bb065a3b9cb16c9f4a",
+        "gain": 1.1111111111111112,
+        "input_role": "bac42db8e0923156ef5b8c710eac7300ea82d9b52f500034a9e76cf0331a9da1"
+      }
+    },
+    "scores": {
+      "guitar_only": {
+        "identity_warning": "Oracle one whole-clip permutation of two anonymous lanes; role identity, waveform purity, physical onset and mouth correctness not certified.",
+        "assignment_for_score_only": [
+          0,
+          1
+        ],
+        "truth_versus_estimate": [
+          [
+            60,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "reference_onset_ms": [
+          null,
+          null
+        ],
+        "estimate_onset_ms": [
+          null,
+          null
+        ],
+        "onset_error_ms": [
+          null,
+          null
+        ],
+        "A": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 60,
+          "f1": null
+        },
+        "B": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 60,
+          "f1": null
+        },
+        "both": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 60,
+          "f1": null
+        },
+        "any": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 60,
+          "f1": null
+        },
+        "mirrored_bus_both": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 60,
+          "f1": null
+        },
+        "exact_state_frames": 60,
+        "exact_exclusive_frames": 0
+      },
+      "original": {
+        "identity_warning": "Oracle one whole-clip permutation of two anonymous lanes; role identity, waveform purity, physical onset and mouth correctness not certified.",
+        "assignment_for_score_only": [
+          1,
+          0
+        ],
+        "truth_versus_estimate": [
+          [
+            11,
+            0,
+            0,
+            2
+          ],
+          [
+            2,
+            5,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            5,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            33
+          ]
+        ],
+        "reference_onset_ms": [
+          0,
+          0
+        ],
+        "estimate_onset_ms": [
+          0,
+          0
+        ],
+        "onset_error_ms": [
+          0,
+          0
+        ],
+        "A": {
+          "tp": 39,
+          "fp": 3,
+          "fn": 2,
+          "tn": 16,
+          "f1": 0.9397590361445783
+        },
+        "B": {
+          "tp": 39,
+          "fp": 3,
+          "fn": 0,
+          "tn": 18,
+          "f1": 0.9629629629629629
+        },
+        "both": {
+          "tp": 33,
+          "fp": 4,
+          "fn": 0,
+          "tn": 23,
+          "f1": 0.9428571428571428
+        },
+        "any": {
+          "tp": 45,
+          "fp": 2,
+          "fn": 2,
+          "tn": 11,
+          "f1": 0.9574468085106383
+        },
+        "mirrored_bus_both": {
+          "tp": 33,
+          "fp": 15,
+          "fn": 0,
+          "tn": 12,
+          "f1": 0.8148148148148148
+        },
+        "exact_state_frames": 54,
+        "exact_exclusive_frames": 10
+      }
+    }
+  },
+  "aggregate_singer_scores": {
+    "cases": [
+      {
+        "case": "out3/two_stems",
+        "set": "development",
+        "label": "independent",
+        "cosine": 0.5165790319442749,
+        "raw_dual_bins": 30
+      },
+      {
+        "case": "out3/same_singer_two_mics",
+        "set": "development",
+        "label": "duplicate",
+        "cosine": -0.010692892596125603,
+        "raw_dual_bins": 11
+      },
+      {
+        "case": "out3/same_stem_50ms_delay",
+        "set": "development",
+        "label": "duplicate",
+        "cosine": 0.4905467927455902,
+        "raw_dual_bins": 24
+      },
+      {
+        "case": "out3/stem1_only",
+        "set": "development",
+        "label": "duplicate",
+        "cosine": null,
+        "raw_dual_bins": 0
+      },
+      {
+        "case": "out3/stem2_only",
+        "set": "development",
+        "label": "duplicate",
+        "cosine": null,
+        "raw_dual_bins": 0
+      },
+      {
+        "case": "rub-out/two_stems",
+        "set": "held_out",
+        "label": "role_only",
+        "cosine": null,
+        "raw_dual_bins": 2
+      },
+      {
+        "case": "rub-out/same_stem_50ms_delay",
+        "set": "held_out",
+        "label": "duplicate",
+        "cosine": null,
+        "raw_dual_bins": 2
+      },
+      {
+        "case": "rub-out/stem1_only",
+        "set": "held_out",
+        "label": "duplicate",
+        "cosine": null,
+        "raw_dual_bins": 0
+      },
+      {
+        "case": "rub-out/stem2_only",
+        "set": "held_out",
+        "label": "duplicate",
+        "cosine": null,
+        "raw_dual_bins": 0
+      },
+      {
+        "case": "base-out/demucs_full",
+        "set": "held_out",
+        "label": "role_only",
+        "cosine": 0.4903520941734314,
+        "raw_dual_bins": 19
+      },
+      {
+        "case": "base-out/mdx_full",
+        "set": "held_out",
+        "label": "role_only",
+        "cosine": -0.026341892778873444,
+        "raw_dual_bins": 9
+      },
+      {
+        "case": "base-out/mdx_backing_only",
+        "set": "held_out",
+        "label": "duplicate",
+        "cosine": null,
+        "raw_dual_bins": 1
+      },
+      {
+        "case": "base-out/mdx_lead_only",
+        "set": "held_out",
+        "label": "duplicate",
+        "cosine": -0.19154079258441925,
+        "raw_dual_bins": 7
+      },
+      {
+        "case": "base-out/demucs_lead_only",
+        "set": "held_out",
+        "label": "duplicate",
+        "cosine": null,
+        "raw_dual_bins": 0
+      },
+      {
+        "case": "base-out/mdx_no_vocals",
+        "set": "held_out",
+        "label": "duplicate",
+        "cosine": null,
+        "raw_dual_bins": 0
+      },
+      {
+        "case": "transition-out/early_echo_late_backing",
+        "set": "held_out",
+        "label": "role_only",
+        "cosine": 0.7308320999145508,
+        "raw_dual_bins": 14
+      },
+      {
+        "case": "transition-out/early_echo_no_backing",
+        "set": "held_out",
+        "label": "duplicate",
+        "cosine": 0.8469841480255127,
+        "raw_dual_bins": 14
+      },
+      {
+        "case": "voc-out/two_stems",
+        "set": "held_out",
+        "label": "independent",
+        "cosine": 0.36426055431365967,
+        "raw_dual_bins": 32
+      },
+      {
+        "case": "voc-out/stem1_only",
+        "set": "held_out",
+        "label": "duplicate",
+        "cosine": 0.3833045959472656,
+        "raw_dual_bins": 21
+      },
+      {
+        "case": "voc-out/stem2_only",
+        "set": "held_out",
+        "label": "duplicate",
+        "cosine": null,
+        "raw_dual_bins": 0
+      },
+      {
+        "case": "lmssd/original",
+        "set": "held_out",
+        "label": "independent",
+        "cosine": 0.8989942073822021,
+        "raw_dual_bins": 37
+      },
+      {
+        "case": "lmssd/guitar_only",
+        "set": "held_out",
+        "label": "duplicate",
+        "cosine": null,
+        "raw_dual_bins": 0
+      }
+    ],
+    "fixed_cutoff_for_production": null,
+    "sets": {
+      "development": {
+        "independent_supported": 1,
+        "duplicate_supported": 2,
+        "inactive_or_insufficient_cases": 2,
+        "pairwise_order_accuracy": 0.0,
+        "any_perfect_threshold": false,
+        "minimum_errors_in_diagnostic_sweep": 1
+      },
+      "held_out": {
+        "independent_supported": 2,
+        "duplicate_supported": 3,
+        "inactive_or_insufficient_cases": 9,
+        "pairwise_order_accuracy": 0.3333333333333333,
+        "any_perfect_threshold": false,
+        "minimum_errors_in_diagnostic_sweep": null
+      }
+    }
+  },
+  "development": {
+    "same_singer_two_mics": {
+      "input_estimate_sha256": "3d81d3b3ea491be0603f1695b330839f28db859a017ae12b2460b200b7fa7858",
+      "centroid_cos": -0.010692892596125603,
+      "paired_cos": [
+        -0.23345397412776947,
+        -0.05947589501738548,
+        0.23920437693595886,
+        -0.056330613791942596,
+        0.05101335793733597
+      ],
+      "starts_seconds": [
+        0,
+        0.35,
+        0.7,
+        1.05,
+        1.4
+      ],
+      "both_active_bins": [
+        2,
+        5,
+        6,
+        7,
+        16,
+        17,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "within_lane_adjacent_cos": [
+        [
+          0.9726300835609436,
+          0.9293899536132812,
+          0.9575809240341187,
+          0.9889670014381409
+        ],
+        [
+          0.8917168378829956,
+          0.8963680863380432,
+          0.8273351788520813,
+          0.8102695345878601
+        ]
+      ],
+      "valid_windows": [
+        [
+          true,
+          true
+        ],
+        [
+          true,
+          true
+        ],
+        [
+          true,
+          true
+        ],
+        [
+          true,
+          true
+        ],
+        [
+          true,
+          true
+        ]
+      ]
+    },
+    "same_stem_50ms_delay": {
+      "input_estimate_sha256": "64941b5a2bc765c609a2312021d568988eff5842dfadf5ee619a2c6ba5abef0e",
+      "centroid_cos": 0.4905467927455902,
+      "paired_cos": [
+        0.16464005410671234,
+        0.10530776530504227,
+        0.29076072573661804,
+        0.5479603409767151,
+        0.28213265538215637
+      ],
+      "starts_seconds": [
+        0,
+        0.35,
+        0.7,
+        1.05,
+        1.4
+      ],
+      "both_active_bins": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37
+      ],
+      "within_lane_adjacent_cos": [
+        [
+          0.9789134860038757,
+          0.9104723930358887,
+          0.7871177196502686,
+          0.8518117666244507
+        ],
+        [
+          0.9815711379051208,
+          0.9619337916374207,
+          0.3333921730518341,
+          0.8500532507896423
+        ]
+      ],
+      "valid_windows": [
+        [
+          true,
+          true
+        ],
+        [
+          true,
+          true
+        ],
+        [
+          true,
+          true
+        ],
+        [
+          true,
+          true
+        ],
+        [
+          true,
+          true
+        ]
+      ]
+    },
+    "stem1_only": {
+      "input_estimate_sha256": "aa7a244ec28f99e518700ce384f0f2cde1e622832e8286c6ae71bc545fd029f9",
+      "centroid_cos": null,
+      "paired_cos": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "starts_seconds": [
+        0,
+        0.35,
+        0.7,
+        1.05,
+        1.4
+      ],
+      "both_active_bins": [],
+      "within_lane_adjacent_cos": [
+        [
+          0.9840960502624512,
+          0.9381895065307617,
+          0.7877008318901062,
+          0.8517166376113892
+        ],
+        []
+      ],
+      "valid_windows": [
+        [
+          true,
+          false
+        ],
+        [
+          true,
+          false
+        ],
+        [
+          true,
+          false
+        ],
+        [
+          true,
+          false
+        ],
+        [
+          true,
+          false
+        ]
+      ]
+    },
+    "stem2_only": {
+      "input_estimate_sha256": "b8373a6915fd55234526305767982b592696cbb5669c9677074d0f73920e9c5a",
+      "centroid_cos": null,
+      "paired_cos": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "starts_seconds": [
+        0,
+        0.35,
+        0.7,
+        1.05,
+        1.4
+      ],
+      "both_active_bins": [],
+      "within_lane_adjacent_cos": [
+        [
+          0.8722458481788635,
+          0.9092238545417786,
+          0.6866990327835083,
+          0.9360215663909912
+        ],
+        []
+      ],
+      "valid_windows": [
+        [
+          true,
+          false
+        ],
+        [
+          true,
+          false
+        ],
+        [
+          true,
+          false
+        ],
+        [
+          true,
+          false
+        ],
+        [
+          true,
+          false
+        ]
+      ]
+    },
+    "two_stems": {
+      "input_estimate_sha256": "602299b20bea5bcc720dea1a08dea08e12d7e153ab82c974f55111859b46b7bf",
+      "centroid_cos": 0.5165790319442749,
+      "paired_cos": [
+        0.2243632823228836,
+        0.20122595131397247,
+        0.23971009254455566,
+        0.8074687123298645,
+        0.8070758581161499
+      ],
+      "starts_seconds": [
+        0,
+        0.35,
+        0.7,
+        1.05,
+        1.4
+      ],
+      "both_active_bins": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        41
+      ],
+      "within_lane_adjacent_cos": [
+        [
+          0.9859412312507629,
+          0.9670249819755554,
+          0.5308682322502136,
+          0.9281285405158997
+        ],
+        [
+          0.9491223692893982,
+          0.9771701693534851,
+          0.8968260884284973,
+          0.9431059956550598
+        ]
+      ],
+      "valid_windows": [
+        [
+          true,
+          true
+        ],
+        [
+          true,
+          true
+        ],
+        [
+          true,
+          true
+        ],
+        [
+          true,
+          true
+        ],
+        [
+          true,
+          true
+        ]
+      ]
+    }
+  },
+  "held_out": {
+    "base-out": {
+      "demucs_full": {
+        "input_estimate_sha256": "7f348604cb4d55c30134839c351ae29471bdf494d1c288a9fd019c216aebef8c",
+        "centroid_cos": 0.4903520941734314,
+        "paired_cos": [
+          -0.05516444519162178,
+          0.2913646399974823,
+          0.6488591432571411,
+          0.6920344233512878,
+          0.4845740497112274
+        ],
+        "starts_seconds": [
+          0,
+          0.35,
+          0.7,
+          1.05,
+          1.4
+        ],
+        "both_active_bins": [
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          37,
+          38
+        ],
+        "within_lane_adjacent_cos": [
+          [
+            0.9492838978767395,
+            0.9417881369590759,
+            0.8624289035797119,
+            0.7165532112121582
+          ],
+          [
+            0.35312867164611816,
+            0.8590686917304993,
+            0.8868743777275085,
+            0.9070876240730286
+          ]
+        ],
+        "valid_windows": [
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ]
+        ]
+      },
+      "demucs_lead_only": {
+        "input_estimate_sha256": "8ca11e4777f2611cde34ad5ba08a336c2b7670b8a6b1d6ab03d48ed258fd8432",
+        "centroid_cos": null,
+        "paired_cos": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "starts_seconds": [
+          0,
+          0.35,
+          0.7,
+          1.05,
+          1.4
+        ],
+        "both_active_bins": [],
+        "within_lane_adjacent_cos": [
+          [],
+          []
+        ],
+        "valid_windows": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      },
+      "mdx_backing_only": {
+        "input_estimate_sha256": "c4937f65e75e8bdeb3f9f1fa5f80094903e01b930ae56648dfeb8588e4b3aab8",
+        "centroid_cos": null,
+        "paired_cos": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "starts_seconds": [
+          0,
+          0.35,
+          0.7,
+          1.05,
+          1.4
+        ],
+        "both_active_bins": [
+          38
+        ],
+        "within_lane_adjacent_cos": [
+          [
+            0.9212483763694763,
+            0.9782984852790833,
+            0.9143305420875549,
+            -0.1255008578300476
+          ],
+          []
+        ],
+        "valid_windows": [
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            false
+          ]
+        ]
+      },
+      "mdx_full": {
+        "input_estimate_sha256": "77d322377e6b5a14530593a2ec6fae84adc5e373c64da5357ffc9c6fa291f4c4",
+        "centroid_cos": -0.026341892778873444,
+        "paired_cos": [
+          -0.0365213081240654,
+          -0.2047753781080246,
+          0.10763746500015259,
+          -0.12890112400054932,
+          0.11477210372686386
+        ],
+        "starts_seconds": [
+          0,
+          0.35,
+          0.7,
+          1.05,
+          1.4
+        ],
+        "both_active_bins": [
+          21,
+          22,
+          27,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34
+        ],
+        "within_lane_adjacent_cos": [
+          [
+            0.9881388545036316,
+            0.8957412838935852,
+            0.8683151602745056,
+            0.87701416015625
+          ],
+          [
+            0.9214979410171509,
+            0.9489044547080994,
+            0.9786872267723083,
+            0.6305060386657715
+          ]
+        ],
+        "valid_windows": [
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ]
+        ]
+      },
+      "mdx_lead_only": {
+        "input_estimate_sha256": "2da4b702122dc524861e75f763b477a59a9ac7c8603963925c69e09feb896fca",
+        "centroid_cos": -0.19154079258441925,
+        "paired_cos": [
+          -0.17963413894176483,
+          -0.19274185597896576,
+          -0.21315135061740875,
+          -0.045652683824300766,
+          null
+        ],
+        "starts_seconds": [
+          0,
+          0.35,
+          0.7,
+          1.05,
+          1.4
+        ],
+        "both_active_bins": [
+          19,
+          20,
+          21,
+          27,
+          29,
+          30,
+          31
+        ],
+        "within_lane_adjacent_cos": [
+          [
+            0.9142160415649414,
+            0.8659061193466187,
+            0.9902464747428894,
+            0.9698707461357117
+          ],
+          [
+            0.07431139051914215,
+            0.6302648782730103,
+            0.6578377485275269
+          ]
+        ],
+        "valid_windows": [
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            false
+          ]
+        ]
+      },
+      "mdx_no_vocals": {
+        "input_estimate_sha256": "3a599a7368ebaae41a7b33368e76ebda1f94b0c56c5ef4a63c16ab8def0507ac",
+        "centroid_cos": null,
+        "paired_cos": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "starts_seconds": [
+          0,
+          0.35,
+          0.7,
+          1.05,
+          1.4
+        ],
+        "both_active_bins": [],
+        "within_lane_adjacent_cos": [
+          [],
+          []
+        ],
+        "valid_windows": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      }
+    },
+    "lmssd": {
+      "guitar_only": {
+        "input_estimate_sha256": "3358db1f557561dc0acd2cc8f0253822576cbff1c41f19476a5338a58df918d9",
+        "centroid_cos": null,
+        "paired_cos": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "starts_seconds": [
+          0,
+          0.35,
+          0.7,
+          1.05,
+          1.4
+        ],
+        "both_active_bins": [],
+        "within_lane_adjacent_cos": [
+          [],
+          []
+        ],
+        "valid_windows": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      },
+      "original": {
+        "input_estimate_sha256": "e6858c826d6312f765e5c52632b39055736f16c25e08eb454d8bb96d944655bd",
+        "centroid_cos": 0.8989942073822021,
+        "paired_cos": [
+          0.3562347888946533,
+          0.9120410084724426,
+          0.9161891937255859,
+          0.9246869683265686,
+          0.9279152750968933
+        ],
+        "starts_seconds": [
+          0,
+          0.35,
+          0.7,
+          1.05,
+          1.4
+        ],
+        "both_active_bins": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58
+        ],
+        "within_lane_adjacent_cos": [
+          [
+            0.661936342716217,
+            0.9639832973480225,
+            0.9229110479354858,
+            0.9803973436355591
+          ],
+          [
+            0.880399227142334,
+            0.9470700025558472,
+            0.9864464402198792,
+            0.9617483615875244
+          ]
+        ],
+        "valid_windows": [
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ]
+        ]
+      }
+    },
+    "role-out": {
+      "demucs": {
+        "input_estimate_sha256": "86bcb0737b339abb426b99015915510ed87ade8d05511079725b051714c5279d",
+        "centroid_cos": 0.7558939456939697,
+        "paired_cos": [
+          0.854270875453949,
+          0.7068370580673218,
+          0.7836896181106567,
+          0.659542977809906,
+          0.6489015817642212
+        ],
+        "starts_seconds": [
+          0,
+          0.35,
+          0.7,
+          1.05,
+          1.4
+        ],
+        "both_active_bins": [
+          0,
+          1,
+          2,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53
+        ],
+        "within_lane_adjacent_cos": [
+          [
+            0.764860212802887,
+            0.8325943350791931,
+            0.9745460152626038,
+            0.9804955124855042
+          ],
+          [
+            0.7897853255271912,
+            0.8397696614265442,
+            0.9426063895225525,
+            0.9251691699028015
+          ]
+        ],
+        "valid_windows": [
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ]
+        ]
+      },
+      "mdx": {
+        "input_estimate_sha256": "af2d76e0dec067783a1bb9c12ef185f53e08ab2ca4e5b38fdfb8641c1bba3f2e",
+        "centroid_cos": 0.9756700396537781,
+        "paired_cos": [
+          0.9583435654640198,
+          0.9520325660705566,
+          0.9747378826141357,
+          0.9556950926780701,
+          0.9444153308868408
+        ],
+        "starts_seconds": [
+          0,
+          0.35,
+          0.7,
+          1.05,
+          1.4
+        ],
+        "both_active_bins": [
+          0,
+          1,
+          2,
+          3,
+          5,
+          6,
+          7,
+          13,
+          14,
+          15,
+          16,
+          17,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          57,
+          58
+        ],
+        "within_lane_adjacent_cos": [
+          [
+            0.958155632019043,
+            0.9597703814506531,
+            0.8887290358543396,
+            0.9756409525871277
+          ],
+          [
+            0.9545362591743469,
+            0.9303532838821411,
+            0.966326892375946,
+            0.9804051518440247
+          ]
+        ],
+        "valid_windows": [
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ]
+        ]
+      }
+    },
+    "rub-out": {
+      "same_stem_50ms_delay": {
+        "input_estimate_sha256": "01a27e5cee41519c8b7174adeb2e3f9c79d04e9a52136d01fa5a165fd79caadf",
+        "centroid_cos": null,
+        "paired_cos": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "starts_seconds": [
+          0,
+          0.35,
+          0.7,
+          1.05,
+          1.4
+        ],
+        "both_active_bins": [
+          29,
+          30
+        ],
+        "within_lane_adjacent_cos": [
+          [
+            0.9615263938903809,
+            0.965573787689209,
+            0.9655584096908569,
+            0.8985781073570251
+          ],
+          []
+        ],
+        "valid_windows": [
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            false
+          ]
+        ]
+      },
+      "stem1_only": {
+        "input_estimate_sha256": "89737aaaa76dc5e236f1ec0c18daf742ca4c8504055dae3ce73de049b35dc385",
+        "centroid_cos": null,
+        "paired_cos": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "starts_seconds": [
+          0,
+          0.35,
+          0.7,
+          1.05,
+          1.4
+        ],
+        "both_active_bins": [],
+        "within_lane_adjacent_cos": [
+          [
+            0.8078082799911499,
+            0.8264018893241882,
+            0.9608195424079895,
+            0.862034022808075
+          ],
+          []
+        ],
+        "valid_windows": [
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            false
+          ]
+        ]
+      },
+      "stem2_only": {
+        "input_estimate_sha256": "23f9b3bf7db03c8e1f9c0a24d18d283a70fafbca7019a82257a85a8a5a008ff7",
+        "centroid_cos": null,
+        "paired_cos": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "starts_seconds": [
+          0,
+          0.35,
+          0.7,
+          1.05,
+          1.4
+        ],
+        "both_active_bins": [],
+        "within_lane_adjacent_cos": [
+          [],
+          []
+        ],
+        "valid_windows": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      },
+      "two_stems": {
+        "input_estimate_sha256": "81da3d03a1fc76323899093acafe2105b6eb93c131679b8d9b276126e2407d68",
+        "centroid_cos": null,
+        "paired_cos": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "starts_seconds": [
+          0,
+          0.35,
+          0.7,
+          1.05,
+          1.4
+        ],
+        "both_active_bins": [
+          22,
+          24
+        ],
+        "within_lane_adjacent_cos": [
+          [
+            0.852867603302002,
+            0.882164716720581,
+            0.7721914052963257,
+            0.7346497178077698
+          ],
+          []
+        ],
+        "valid_windows": [
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            false
+          ]
+        ]
+      }
+    },
+    "transition-out": {
+      "early_echo_late_backing": {
+        "input_estimate_sha256": "9d5c7316159521f7306b28ff05b64fad35e32213c8739a19bbcb6b21b85ecdad",
+        "centroid_cos": 0.7308320999145508,
+        "paired_cos": [
+          0.8823003172874451,
+          0.8375073671340942,
+          0.8454029560089111,
+          0.1965644806623459,
+          0.2718946933746338
+        ],
+        "starts_seconds": [
+          0,
+          0.35,
+          0.7,
+          1.05,
+          1.4
+        ],
+        "both_active_bins": [
+          9,
+          10,
+          18,
+          19,
+          20,
+          21,
+          22,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33
+        ],
+        "within_lane_adjacent_cos": [
+          [
+            0.9910221695899963,
+            0.9365204572677612,
+            0.9916902780532837,
+            0.9859492182731628
+          ],
+          [
+            0.9945496320724487,
+            0.9691414833068848,
+            0.3745515048503876,
+            0.8196264505386353
+          ]
+        ],
+        "valid_windows": [
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ]
+        ]
+      },
+      "early_echo_no_backing": {
+        "input_estimate_sha256": "87870087987cb10f8fbe2937ea33c11774a6b34ce806e9db202aeb6c27020ab5",
+        "centroid_cos": 0.8469841480255127,
+        "paired_cos": [
+          0.924645185470581,
+          0.8895827531814575,
+          0.9288700819015503,
+          0.2359069287776947,
+          0.36750057339668274
+        ],
+        "starts_seconds": [
+          0,
+          0.35,
+          0.7,
+          1.05,
+          1.4
+        ],
+        "both_active_bins": [
+          10,
+          11,
+          18,
+          19,
+          20,
+          21,
+          22,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32
+        ],
+        "within_lane_adjacent_cos": [
+          [
+            0.9200253486633301,
+            0.8644686341285706,
+            0.9904646277427673,
+            0.9702998399734497
+          ],
+          [
+            0.9734228849411011,
+            0.9573414921760559,
+            0.22984729707241058,
+            0.9459230303764343
+          ]
+        ],
+        "valid_windows": [
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ]
+        ]
+      }
+    },
+    "voc-out": {
+      "stem1_only": {
+        "input_estimate_sha256": "b1670395201d4e538f29a03e48c1cacbf256b0f55a91aadc9b88dee2d3a38864",
+        "centroid_cos": 0.3833045959472656,
+        "paired_cos": [
+          0.22177095711231232,
+          0.12949620187282562,
+          -0.03825768083333969,
+          0.1834864318370819,
+          null
+        ],
+        "starts_seconds": [
+          0,
+          0.35,
+          0.7,
+          1.05,
+          1.4
+        ],
+        "both_active_bins": [
+          0,
+          1,
+          2,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          19,
+          20,
+          21,
+          22,
+          23,
+          25,
+          26,
+          27,
+          28
+        ],
+        "within_lane_adjacent_cos": [
+          [
+            0.927158772945404,
+            0.9490256905555725,
+            0.379133015871048,
+            0.71515291929245
+          ],
+          [
+            0.9404422640800476,
+            0.9307268261909485,
+            -0.13286717236042023
+          ]
+        ],
+        "valid_windows": [
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            false
+          ]
+        ]
+      },
+      "stem2_only": {
+        "input_estimate_sha256": "53ab3d53c3f69b01864641866be57c273df6ea4435e0f4da2c2e1048832b6c62",
+        "centroid_cos": null,
+        "paired_cos": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "starts_seconds": [
+          0,
+          0.35,
+          0.7,
+          1.05,
+          1.4
+        ],
+        "both_active_bins": [],
+        "within_lane_adjacent_cos": [
+          [
+            0.9724600315093994,
+            0.9423380494117737,
+            0.8531918525695801,
+            0.9253019094467163
+          ],
+          []
+        ],
+        "valid_windows": [
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            false
+          ]
+        ]
+      },
+      "two_stems": {
+        "input_estimate_sha256": "e2286232d202846174ada5d5ab6f040a8973dfb7bb64d30300e0efc259780803",
+        "centroid_cos": 0.36426055431365967,
+        "paired_cos": [
+          0.7478304505348206,
+          0.5550804734230042,
+          0.6326872706413269,
+          -0.2713998854160309,
+          -0.3558218777179718
+        ],
+        "starts_seconds": [
+          0,
+          0.35,
+          0.7,
+          1.05,
+          1.4
+        ],
+        "both_active_bins": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          32,
+          33,
+          36
+        ],
+        "within_lane_adjacent_cos": [
+          [
+            0.9657559394836426,
+            0.9441189169883728,
+            0.9679701924324036,
+            0.9217833876609802
+          ],
+          [
+            0.9499595761299133,
+            0.9710089564323425,
+            -0.014548219740390778,
+            0.9682289958000183
+          ]
+        ],
+        "valid_windows": [
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ]
+        ]
+      }
+    }
+  }
+}
