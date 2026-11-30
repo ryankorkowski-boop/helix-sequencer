@@ -12178,11 +12178,15 @@ def run_variant(
         ((snowman_band_payload.get("xlights_translation", {}) or {}).get("sequence_effect_instructions", []) or [])
     )
     if snowman_sequence_instructions:
-        from core.native_face_instructions import face_template
+        from core.native_face_instructions import face_template, production_face_rejection
         from core.singing_face_discovery import detect_singing_faces
+        distinct_vocal_inputs = {"lead_vocals", "harmony_vocals"} <= set(
+            getattr(stem_analysis, "stems", {}) or {}
+        )
         native_faces = detect_singing_faces(active_layout_file) if active_layout_file else []
         placed_snowman_faces = 0
         unmapped_snowman_faces = 0
+        unqualified_harmony_faces = 0
         for instruction in snowman_sequence_instructions:
             target = str(instruction.get("target_model", "") or "")
             if target not in placeable_models:
@@ -12190,6 +12194,13 @@ def run_variant(
             st = max(0, int(instruction.get("start_ms", 0) or 0))
             en = int(instruction.get("end_ms", st) or st)
             label = str(instruction.get("label", "snowman_face_timing") or "snowman_face_timing")
+            reason = production_face_rejection(
+                instruction, phoneme_owned_targets, distinct_vocal_inputs=distinct_vocal_inputs
+            )
+            if reason is not None:
+                unqualified_harmony_faces += 1
+                reject_effect(target, st, en, "Faces", "accent", reason)
+                continue
             template = face_template(instruction, native_faces, xsq.on_tpl.palette)
             if template is None or tuning.ac_lights_only or hardkor_mode:
                 unmapped_snowman_faces += 1
@@ -12209,6 +12220,8 @@ def run_variant(
                 )
         if placed_snowman_faces:
             log(f"Snowman sequence face effects placed: {placed_snowman_faces}")
+        if unqualified_harmony_faces:
+            log(f"Snowman harmony face cues withheld (unqualified source): {unqualified_harmony_faces}")
         if unmapped_snowman_faces:
             log(f"Snowman face cues unresolved: {unmapped_snowman_faces}; no substitute body effects emitted")
 
