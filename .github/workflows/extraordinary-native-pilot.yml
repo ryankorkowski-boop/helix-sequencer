@@ -1,0 +1,91 @@
+name: Extraordinary three-second native diagnostic
+on:
+  push:
+    branches: [codex/e15-extraordinary-native-a6fe9f7c]
+    paths:
+      - .github/workflows/extraordinary-native-pilot.yml
+      - fixtures/albumdb-extraordinary-50s/**
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      HELIX_REQUIRE_NEURAL_STEMS: '0'
+      HELIX_USE_DEMUCS: '0'
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      XL_NO_GPU_COMPUTE: '1'
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the existing Infinity diagnostic runtime
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg xvfb xauth libgtk-3-0t64 libgl1 libegl1 libegl-mesa0 libglu1-mesa libopengl0 libgstreamer-plugins-base1.0-0
+          python -m pip install numpy==2.2.6 numba==0.61.2 librosa==0.10.2.post1 scipy soundfile imageio imageio-ffmpeg Pillow PyYAML requests trimesh zstandard moderngl cmudict
+      - name: Decode only the original stereo master excerpt
+        run: |
+          mkdir -p review
+          cp fixtures/albumdb-extraordinary-50s/ATTRIBUTION.txt review/
+          echo "$GITHUB_SHA" > review/commit.txt
+          python - <<'PY'
+          import subprocess
+          import wave
+          pcm = subprocess.check_output(["ffmpeg", "-v", "error", "-xerror", "-i",
+              "fixtures/albumdb-extraordinary-50s/extraordinary-50s.flac", "-f", "s16le", "-"])
+          with wave.open("review/extraordinary.wav", "wb") as output:
+              output.setparams((2, 2, 44100, 0, "NONE", "not compressed"))
+              output.writeframes(pcm)
+          PY
+          echo '9e07bce8ba53506d8039ef73af32bdbb100dfb4e2fc62a780a2af4b6d0cdc4d2  review/extraordinary.wav' | sha256sum -c -
+      - name: Sequence the blind input and arrange the existing Infinity layout
+        run: |
+          python -m tools.infinity_park.export show > review/layout-export.log
+          python main.py --profile master -- --template template.xsq --audio review/extraordinary.wav --layout-file show/xlights_rgbeffects.xml --output-dir master --variants 1 --single --no-prompt --no-save-settings --no-learning-memory --no-workspace-history --birdsong --palette-mode workspace_match > review/helix.log 2>&1
+          grep -F 'Stem split: DIAGNOSTIC HPSS only' review/helix.log
+          python -m tools.infinity_park.arrange show master review/extraordinary.wav review/arranged > review/arrange.log
+          cp review/arranged/xlights_rgbeffects.xml show/
+      - name: Render native channels with hash-pinned xLights and decode the Arena preview
+        run: |
+          curl -fLsS --retry 3 https://github.com/xLightsSequencer/xLights/releases/download/2026.18/xLights-2026.18-x86_64.AppImage -o xLights.AppImage
+          echo '62affb88b9a9b03cf5164974ac69bcefe35c559719d157b3364e4d4a5ab4214b  xLights.AppImage' | sha256sum -c -
+          chmod +x xLights.AppImage
+          ./xLights.AppImage --appimage-extract >/dev/null
+          export XLIGHTS_BIN="$PWD/squashfs-root/AppRun"
+          python -m tools.infinity_park.verify show review/arranged review/extraordinary.wav review/native
+          python -m tools.infinity_park.render show review/video --camera Arena --width 1280 --fseq review/native/extraordinary.fseq --audio review/extraordinary.wav
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from core.output_provenance import sha256
+          native = json.loads(Path("review/native/native_receipt.json").read_text())
+          video = json.loads(Path("review/video/Infinity_Arena.json").read_text())
+          assert native["frames"] * native["step_ms"] == 3000
+          assert "2026.18" in native["renderer"] and video["frames"] == 90
+          assert native["audio_sha256"] == video["audio_sha256"] == sha256(Path("review/extraordinary.wav"))
+          assert native["fseq_sha256"] == video["fseq_sha256"]
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: AlbumDB-Extraordinary-50s-Infinity-Arena
+          path: |
+            review/*.txt
+            review/*.log
+            review/*.wav
+            review/arranged/*routing.json
+            review/arranged/xlights_rgbeffects.xml
+            review/native/*.json
+            review/native/*.xsq
+            review/native/*.fseq
+            review/video/
+          if-no-files-found: error
+          retention-days: 14
