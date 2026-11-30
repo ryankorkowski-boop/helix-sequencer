@@ -1,5 +1,12 @@
 # Helix vocal intelligence: live handoff
 
+### 2026-11-30: E08 native wiring, explicit reference input only
+
+- [x] Recovered five original aligned AlbumDB Extraordinary tracks and verified SHA-256.
+- [x] Froze the original 38.10–41.10 s master and all four role-activity states before native render.
+- [ ] Decode native xLights address sentinels and compare mirrored versus explicit-role output; hosted run needed after the local X display error.
+- [ ] Separately qualify blind inference, independent phoneme timing, visual review and owner signoff. No production admission changes or public audio artifacts.
+
 ### 2026-11-30: Natural accompanied duet and singing-specific A/B (E07/E11/E15)
 
 - [x] Recovered six original [LM-SSD](https://doi.org/10.5281/zenodo.20287765) WAVs and repository README from the official ZIP by HTTP range, verifying offsets, ZIP member CRC and SHA-256. [Authors' paper](https://doi.org/10.5334/tismir.166) and archive label a genuine 3F/1M simultaneous recording with live guitar: SG / SSD040 / T4. The two contact mics are separate physical singer references, with local alignment probes against the respective close mics. C1 room microphones have crosstalk and contact/air delay. Not dry waveform or annotated phoneme truth. Dataset recording license is CC BY 4.0; its README warns cover compositions may need separate permission. No audio is included or approved for public rendering.
