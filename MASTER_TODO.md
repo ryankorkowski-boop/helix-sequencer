@@ -1372,3 +1372,18 @@ Reviewed all eight cameras from native run 46143597856 at 85d2537a. Source FSEQ 
 ## November 30 - E10/E15 Extraordinary native fixture pilot
 
 Codex / a6fe9f7c. Isolated three-second diagnostic, [claim](https://github.com/ryankorkowski-boop/helix-sequencer/issues/272#issuecomment-7273525090), base 22ba1d6dc82c160f71d0662ae4e1b60f8b28cb72, fixture [#280](https://github.com/ryankorkowski-boop/helix-sequencer/pull/280). Added .github/workflows/extraordinary-native-pilot.yml and fixtures/albumdb-extraordinary-50s/{ATTRIBUTION.txt,extraordinary-50s.flac}. Uses the existing Helix master, Infinity arrangement, pinned xLights 2026.18 FSEQ export and FSEQ-driven Arena preview. Only PCM from the original master, 50-53 s, is provided to the sequencer. Preserves the existing six performers and production settings. The raw source WAV is 9af83cd2b43bfca99d0a0d0b8e2e36f0e6f1f10c4e82a6b01c090a0fd0019114; local lossless round-trip PCM SHA-256 4cc9744ce795c8e5876c18385df0c526e6adc133e64d8c4b3b1c11552531774a. Local Xorg could not create a display socket. Branch-only hosted job retains the XSQ, FSEQ, MP4, layout, audio and receipts. Diagnostic HPSS cannot qualify independent performers. Compare result to source before escalation; preserve prior rejections. Native result pending at commit creation; see #272 for run and evidence.
+
+## November 30 · Extraordinary full-song blind vocal scoring (E11/E07)
+
+**Goal and evidence.** Reproduce the 2,284-frame reference audit and score real blind
+production Demucs output separately from singer identity. [Vocal live handoff](docs/VOCAL_INTELLIGENCE_LIVE_HANDOFF.md)
+records exact inputs, command, limits and the reused #281 native preview. At -40 dBFS,
+combined activity precision .866 / recall 1.000 / F1 .928; 169 false-positive frames.
+Three focused tests passed; the real report is byte-identical across two scoring runs.
+
+**Files and preserved behavior.** Added the source/digest-bound post-run scorer
+`tools/score_extraordinary_vocals.py`, its focused tests, and the vocal handoff.
+No production separator, conductor, confidence gate, existing choreography, native
+renderer, or publication setting changed. The diagnostic threshold sweep is
+not product tuning. Independent roles, phonemes, native vocal motion and wider
+layouts remain unverified. Never infer a singer from a combined vocal bus.
