@@ -1,5 +1,9 @@
 ## Beta 1.4 live engine integration checklist
 
+### 2026-11-30: E07/E11/E15 anonymous singer consistency (offline)
+
+**Goal:** determine whether a clock-preserving voice-vector comparison can reject a double microphone or echo without muting a real second singer. **Files:** optional measure/score tools, seven tests, [machine-readable results](docs/evidence/vocal-identity-20261130.json), and [vocal running handoff](docs/VOCAL_INTELLIGENCE_LIVE_HANDOFF.md). **Preserved:** #284 guard, existing conductor, role inputs, phoneme/export code and all configurations. **Observed:** a same-take two-microphone control and real duet reverse the expected embedding-similarity order; no production cutoff. The locked AlbumDB06 3-second original-master proxy hit 34/40 or 37/40 overlap bins (Demucs/MDX followed by UNMIXX), but had 2 or 7 false overlaps and low individual waveform fidelity. **Tests:** seven scorer tests and byte-identical fixed-thread replays. **Limitations:** no singer identity or native Gate A success. **Next:** acquire direct singer-to-take labels in an independent accompanied source and measure identity switches, transitions and absent-role negative controls. No merge, release or new dependencies.
+
 Release status lives in `BETA_1_4_RELEASE_CHECKLIST.md`. Release is not approved.
 
 ## November 29 · R04 — Keep late humanized string cues outside the clip
