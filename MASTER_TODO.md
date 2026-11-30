@@ -1296,3 +1296,7 @@ Android manual packaging gate implemented in 442d26c3cdae90c252fd65b8926f056bfd3
 - [x] Implement input/output receipt validation and isolated fresh generation (`e0efe160ac0ec7cd4805f9f97ef3f6737cd9667e`).
 - [ ] Verify cache hits, changed inputs, dirty tree and failed generation with regression tests.
 - [ ] Confirm native MP4 run 44793419539; visual approval remains pending.
+
+## E07/E08/E10/E11 vocal development checkpoint, 2026-11-30
+
+Use [the live vocal checklist](docs/VOCAL_INTELLIGENCE_LIVE_HANDOFF.md) for source records, branch, test configuration, failure evidence and next actions. This branch begins with an evidence and acquisition checkpoint. Existing singer admission, instrument choreography and owner review gates are preserved. Independent singer verification and platform qualification remain open.
