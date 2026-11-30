@@ -1296,3 +1296,13 @@ Android manual packaging gate implemented in 442d26c3cdae90c252fd65b8926f056bfd3
 - [x] Implement input/output receipt validation and isolated fresh generation (`e0efe160ac0ec7cd4805f9f97ef3f6737cd9667e`).
 - [ ] Verify cache hits, changed inputs, dirty tree and failed generation with regression tests.
 - [ ] Confirm native MP4 run 44793419539; visual approval remains pending.
+
+## November 30 - E10 AlbumDB original stereo master and 24 raw tracks
+
+Codex / AlbumDB fixture verification / a6fe9f7c. Base 97e2d67701b2f9905ee4da48a0092e35fdb0009a. Scoped [issue claim](https://github.com/ryankorkowski-boop/helix-sequencer/issues/272#issuecomment-7273233059).
+
+- Goal and baseline: #272 required authentic licensed multitracks. The shared folder exposed no children during the baseline read, and the integration tree had no pinned AlbumDB fixture. Retrieved only the selected song's ZIP members from Zenodo v1.0 via validated HTTP byte ranges; read each member to EOF for ZIP CRC validation. Publisher MD5 values describe the full archives and were not independently checked on these partial downloads.
+- Changed files: `fixtures/diagnostic_audio/albumdb_extraordinary/{README.md,manifest.json,verify.py}` and this ledger. The linked README contains the exact source, credits, role labels, blind/reference links and shared three-second cut. Production sequencing, renderer settings and release gates are preserved.
+- Verified: all four Drive ZIPs downloaded back by their file IDs, byte-compared with the uploads and unpacked into a fresh directory; all 25 published WAV hashes, PCM formats and lengths verified again. The extractor independently reproduced the set from the matching publisher ZIP members. A one-byte corruption of a scratch copy of bass.wav made the verifier fail; the original passed again. Fresh archive extraction is staged and checked before publishing the output directory.
+- Timing: 114.24 s, 44.1 kHz, 5,037,984 frames per track. Six three-second snare spot checks have best lags +6 to +12 samples. Lead and backing vocals and raw multitrack synth, guitar, bass and drum references are available. No source label is promoted to phoneme, pitch, strike or performer ground truth.
+- Next: run the fixture verifier and take the 50-53 s original stereo cut specified in the [fixture README](fixtures/diagnostic_audio/albumdb_extraordinary/README.md). Independently annotate expected events and negative controls for this interval before using it for native performer acceptance. Reserve another song for held-out testing. Owner rejections remain in force.
