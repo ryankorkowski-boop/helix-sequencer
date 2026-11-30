@@ -1300,3 +1300,23 @@ Android manual packaging gate implemented in 442d26c3cdae90c252fd65b8926f056bfd3
 
 ## November 30 — R07/S05 decoded frame event audit (GPT)
 Goal: independent screenshot scoring. Added tools/frame_event_audit.py, tests/test_frame_event_audit.py and dedicated PR unit CI. Preserves all production engines and existing native gates. Requires hash-bound video and independently annotated positive/negative events with calibrated luminous ROIs; emits screenshots and confusion counts. Initial thresholds .95 precision/recall and .99 specificity, provisional only. No native provenance verification, timing tolerance, phoneme classification, fixture integration or owner acceptance yet. Unit CI pending; ROI calibration and reference quality are risks. Do not treat this scaffold as release approval.
+
+## November 30 — R07/S05 stale frame evidence on retry (Codex, ced58747)
+
+Stacked on the decoded-frame auditor in #278 at `a9981d05241dc0d31ffe70d3a42e9f9e46257375`. The original three scoring tests passed. In a reused output directory, ffmpeg succeeded without writing a PNG for a timestamp past EOF. The old auditor scored an earlier screenshot and returned a perfect score for the nonexistent frame. A malformed manifest could also leave the previous passing report in place.
+
+* `tools/frame_event_audit.py` gives every decode its own screenshot directory, checks that each requested PNG was produced, and atomically replaces the CLI report at start and finish. Completed CLI reports bind to the supplied manifest bytes. Successful reports retain output-relative screenshot paths. A scoring miss returns 1. A handled input or decode error returns 2 with a failed report. Earlier screenshot directories are retained as evidence. Concurrent callers needing separate top-level reports should use separate output directories.
+* `tests/test_frame_event_audit.py` exercises real ffmpeg decoding at EOF and past EOF, malformed input after success, ordinary scoring failures, and retries with relative CLI paths. The two-frame black/white unit fixture has no audio. `.github/workflows/frame-event-audit.yml` installs Pillow and ffmpeg for the same tests.
+* Retained three-second source: Software-Entwicklungskit, *Potassium* 61–64 s, CC0, the full diagnostic stem mix from #276 at `22ba1d6dc82c160f71d0662ae4e1b60f8b28cb72`, Infinity Arena camera. [Original MP4, editable XSQ, native FSEQ, layout, audio and receipts](https://github.com/ryankorkowski-boop/helix-sequencer/actions/runs/46307820875/artifacts/15328063433). The MP4 has 90 frames, 1280×720 and 3.000 s duration. Its bytes match the committed control manifest. The original native diagnostic is owner-rejected.
+* Replay with the existing video extracted from that archive. The success control is calibrated against pixels in this exact movie for a decoder test. It does not establish an independent musical or performer reference.
+
+```sh
+video=full/video/Infinity_Arena.mp4
+control=tests/fixtures/frame_event_audit/potassium_decoder_control.json
+python tools/frame_event_audit.py "$video" "$control" audit-replay
+python -c 'import json,sys; m=json.load(open(sys.argv[1])); m["events"][0]["seconds"]=3.50; print(json.dumps(m))' "$control" > beyond-eof.json
+python tools/frame_event_audit.py "$video" beyond-eof.json audit-replay
+python tools/frame_event_audit.py "$video" "$control" audit-replay
+```
+
+Observed exits on the first two calls: baseline 0/0, corrected 0/2. Valid retry returned 0. The 8×8 pixel control at (848, 416) had 64/64 pixels at or above luma 128 at 2.70 s and 0/64 at 2.95 s. At 3.50 s there is no frame. Six focused regression tests passed locally. This change affects evidence generation only. The project still needs qualified stem-based references and independently calibrated performer regions for a new three-second native sequence before visual acceptance.

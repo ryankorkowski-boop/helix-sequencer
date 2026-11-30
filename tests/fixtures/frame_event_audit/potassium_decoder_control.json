@@ -1,0 +1,32 @@
+{
+  "video_sha256": "93fb1ebf6577fff3746e38c54de02973de736d912deb191c53eead3057f8bc36",
+  "reference_source": "Decoder-only pixel control calibrated from the retained MP4; no musical ground truth.",
+  "events": [
+    {
+      "role": "pixel-control",
+      "seconds": 2.7,
+      "expected": true,
+      "roi": [
+        848,
+        416,
+        8,
+        8
+      ],
+      "luma_threshold": 128,
+      "active_fraction": 0.5
+    },
+    {
+      "role": "pixel-control",
+      "seconds": 2.95,
+      "expected": false,
+      "roi": [
+        848,
+        416,
+        8,
+        8
+      ],
+      "luma_threshold": 128,
+      "active_fraction": 0.5
+    }
+  ]
+}
