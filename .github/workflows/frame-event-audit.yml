@@ -15,5 +15,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install pytest
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: python -m pip install pytest Pillow
       - run: python -m pytest -q tests/test_frame_event_audit.py
