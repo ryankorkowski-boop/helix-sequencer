@@ -50,6 +50,8 @@ def production_face_rejection(cue: dict, exclusive_targets: set[str], *,
 def face_template(cue: dict, faces: list[SingingFace], palette: str | None) -> EffectTemplate | None:
     target = str(cue.get("target_model", ""))
     mouth = str(cue.get("mouth_shape", "")).removeprefix("mouth_").upper()
+    if mouth == "AI":
+        mouth = "A"
     if mouth == "CLOSED":
         mouth = "REST"
     candidates = [face for face in faces if face.model == target]
