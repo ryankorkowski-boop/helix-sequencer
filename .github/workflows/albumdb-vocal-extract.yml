@@ -1,0 +1,58 @@
+name: AlbumDB vocal-only dataset (CC BY 4.0)
+
+on:
+  push:
+    branches:
+      - codex/albumdb-vocals-20261130
+    paths:
+      - tools/datasets/extract_albumdb_vocals.py
+      - .github/workflows/albumdb-vocal-extract.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: albumdb-vocals
+  cancel-in-progress: false
+
+jobs:
+  extract-vocals:
+    name: Extract vocals and upload verified archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install remote ZIP reader
+        run: python -m pip install --disable-pip-version-check remotezip==0.12.3
+      - name: Confirm FFmpeg
+        run: ffmpeg -version | head -n 1
+      - name: Fetch only AlbumDB vocal stems
+        run: |
+          python tools/datasets/extract_albumdb_vocals.py \
+            --output albumdb_vocal_output
+      - name: Check manifest and classify lead/backing
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          j = json.loads(Path('albumdb_vocal_output/manifest.json').read_text())
+          assert j['vocal_file_count'] > 0, 'No vocals recovered'
+          assert all(Path('albumdb_vocal_output',x['output']).exists() for x in j['files'])
+          print('Extracted vocal stems:',j['vocal_file_count'])
+          print('Filename-derived roles:',j['role_counts'])
+          print('Important: role labels require listening and onset/offset validation.')
+          PY
+      - name: Upload vocal-only artifact for connected Drive transfer
+        uses: actions/upload-artifact@v4
+        with:
+          name: albumdb-vocals-mixed-dry-ccby4
+          path: albumdb_vocal_output/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
