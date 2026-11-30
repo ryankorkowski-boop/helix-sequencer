@@ -1296,3 +1296,7 @@ Android manual packaging gate implemented in 442d26c3cdae90c252fd65b8926f056bfd3
 - [x] Implement input/output receipt validation and isolated fresh generation (`e0efe160ac0ec7cd4805f9f97ef3f6737cd9667e`).
 - [ ] Verify cache hits, changed inputs, dirty tree and failed generation with regression tests.
 - [ ] Confirm native MP4 run 44793419539; visual approval remains pending.
+
+
+## November 30 — R07/S05 decoded frame event audit (GPT)
+Goal: independent screenshot scoring. Added tools/frame_event_audit.py, tests/test_frame_event_audit.py and dedicated PR unit CI. Preserves all production engines and existing native gates. Requires hash-bound video and independently annotated positive/negative events with calibrated luminous ROIs; emits screenshots and confusion counts. Initial thresholds .95 precision/recall and .99 specificity, provisional only. No native provenance verification, timing tolerance, phoneme classification, fixture integration or owner acceptance yet. Unit CI pending; ROI calibration and reference quality are risks. Do not treat this scaffold as release approval.
