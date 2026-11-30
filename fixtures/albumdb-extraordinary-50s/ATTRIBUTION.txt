@@ -1,0 +1,9 @@
+Extraordinary, performed by Tom McKenzie. From AlbumDB v1.0 (2026):
+Thomas McKenzie, Eloi Moliner Juanpere and Alec Wright.
+Source: https://doi.org/10.5281/zenodo.19683001
+License: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+Original stereo master frames [2205000,2337300), losslessly excerpted and FLAC encoded.
+Source WAV SHA-256: 9af83cd2b43bfca99d0a0d0b8e2e36f0e6f1f10c4e82a6b01c090a0fd0019114
+50-53 s excerpt WAV SHA-256: 9e07bce8ba53506d8039ef73af32bdbb100dfb4e2fc62a780a2af4b6d0cdc4d2
+24 reference recordings and fixture manifest: https://github.com/ryankorkowski-boop/helix-sequencer/pull/280
+Output is a diagnostic using HPSS. Native FSEQ drives the fixed Arena preview.
