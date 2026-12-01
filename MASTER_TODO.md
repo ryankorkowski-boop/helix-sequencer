@@ -1296,3 +1296,6 @@ Android manual packaging gate implemented in 442d26c3cdae90c252fd65b8926f056bfd3
 - [x] Implement input/output receipt validation and isolated fresh generation (`e0efe160ac0ec7cd4805f9f97ef3f6737cd9667e`).
 - [ ] Verify cache hits, changed inputs, dirty tree and failed generation with regression tests.
 - [ ] Confirm native MP4 run 44793419539; visual approval remains pending.
+
+## December 1 · Truths historical recovery acceptance
+Owner identifies [Truths](https://drive.google.com/drive/folders/1SUtLHdk1nncBrQssmBpYHUeE327Q1VJj) as near-perfect visual baseline. Preserve original private media. Existing `docs/TRUTHS_DRUMMER_VOCAL_INTEGRATION_20261115.md` pins four hashes and identifies one vocal timing failure. Current mapper retains physical-target debounce and simultaneous distinct-hit exemption, but nine components versus historical eight requires artwork verification (do not remove ride blindly). New regression cases will protect the current nine-target mapping, rapid kick doubles and ambiguous-bus rejection. No runtime changes; synthetic logic tests do not establish audio or native visual acceptance. Exact generating commits, matched 3s/30s renders and commercial model clearance remain open. Zero spend; no competing engine.
