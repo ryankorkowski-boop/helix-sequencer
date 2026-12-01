@@ -131,3 +131,11 @@ def test_owner_kit_does_not_relabel_ride_and_legacy_is_unchanged():
     assert map_events_to_drummer_v3_poses(events) == map_events_to_drummer_v3_poses(events, kit="legacy")
     poses = map_events_to_drummer_v3_poses(events, kit="owner_nine")
     assert [p["drum_type"] for p in poses] == ["snare"]
+
+
+def test_kit_selection_requires_complete_artwork():
+    from mapping.drum_mapper import select_drummer_kit, OWNER_NINE_COMPONENTS, OWNER_TEN_COMPONENTS, DRUMMER_COMPONENTS
+    assert select_drummer_kit(OWNER_NINE_COMPONENTS) == "owner_nine"
+    assert select_drummer_kit(OWNER_TEN_COMPONENTS) == "owner_ten"
+    assert select_drummer_kit(OWNER_TEN_COMPONENTS[:-1]) == "legacy"
+    assert select_drummer_kit(DRUMMER_COMPONENTS) == "legacy"
