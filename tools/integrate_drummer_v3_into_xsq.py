@@ -13,6 +13,9 @@ from audio.drummer_v3 import ANALYSIS_ENGINE
 from tools.drummer_v3_visual_masks import load_spec
 from mapping.drum_mapper import (
     DRUMMER_COMPONENTS,
+    OWNER_NINE_COMPONENTS,
+    SNARE_LEFT,
+    SNARE_RIGHT,
     DrumMappingConfig,
     drum_event_identity,
     drum_pose_identity,
@@ -64,6 +67,22 @@ def component_visual_parts(snare_hand: str = "left") -> dict:
 # Compatibility value; injection refreshes it from the current generated xmodel.
 COMPONENT_VISUAL_PARTS = component_visual_parts()
 
+
+
+def owner_nine_visual_parts() -> dict:
+    """Reuse original snare surface with independently authored strike arms.
+
+    Geometry adapter only: caller must verify logical layout targets before
+    enabling the owner kit. A second kick cannot be inferred from this art.
+    """
+    left = component_visual_parts("left")
+    right = component_visual_parts("right")
+    snare = f"{DRUMMER_V3_MODEL}_SNARE"
+    result = {target: left[target] for target in OWNER_NINE_COMPONENTS
+              if target not in {SNARE_LEFT, SNARE_RIGHT}}
+    result[SNARE_LEFT] = left[snare]
+    result[SNARE_RIGHT] = right[snare]
+    return result
 
 def _find_or_create_element_effects(root: ET.Element) -> ET.Element:
     existing = root.find("ElementEffects")
