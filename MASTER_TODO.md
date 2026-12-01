@@ -1302,3 +1302,6 @@ Owner identifies [Truths](https://drive.google.com/drive/folders/1SUtLHdk1nncBrQ
 
 ### Owner drummer contract clarification
 Nine targets: three toms, left/right snare, left/right crash, hi-hat, kick. Ten replaces kick with left/right kick. Opt-in mapper and complete-component capability selector implemented; legacy default preserved. Alternation is staging, not acoustic identity. Ride evidence is not relabeled. Twelve focused tests authored, execution pending. Native injector still hardcodes logical lanes and surface/actuator geometry; do not activate new kit until matching artwork and exporter support are verified. Band and injector audit also found timestamp/type joins that can collapse simultaneous distinct toms; repair with target-aware identity before native acceptance. No native render or release approval. Zero spend.
+
+### Simultaneous tom identity repair
+Mapper retains cluster identity and normalized physical tom class; band cue join and native event audit use these keys instead of timestamp/type alone. Native onset audit reports multiple candidates rather than guessing when source identity is absent. Added thirteenth focused regression test. Runtime verification pending; artwork and native kit activation still blocked on geometry. No claim of visual repair or release acceptance.
