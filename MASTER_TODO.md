@@ -1305,3 +1305,6 @@ Nine targets: three toms, left/right snare, left/right crash, hi-hat, kick. Ten 
 
 ### Simultaneous tom identity repair
 Mapper retains cluster identity and normalized physical tom class; band cue join and native event audit use these keys instead of timestamp/type alone. Native onset audit reports multiple candidates rather than guessing when source identity is absent. Added thirteenth focused regression test. Runtime verification pending; artwork and native kit activation still blocked on geometry. No claim of visual repair or release acceptance.
+
+### Geometry recovery checkpoint
+Inspected `fixtures/band_geometry/drummer_v3_pose_spec.json`: original snare surface has distinct left/right actuator variants with authored shoulder transforms and contact points; kick has one surface and no second pedal geometry. Added owner-nine visual adapter reusing existing snare surface and independent strike arms; no invented artwork, no production activation. Native logical target aliases, layout validation, geometry tests and render remain pending. Double kick requires separately authored surface/pedal geometry. Zero spend.
