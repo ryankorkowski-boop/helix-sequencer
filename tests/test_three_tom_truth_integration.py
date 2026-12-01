@@ -139,3 +139,15 @@ def test_kit_selection_requires_complete_artwork():
     assert select_drummer_kit(OWNER_TEN_COMPONENTS) == "owner_ten"
     assert select_drummer_kit(OWNER_TEN_COMPONENTS[:-1]) == "legacy"
     assert select_drummer_kit(DRUMMER_COMPONENTS) == "legacy"
+
+
+def test_simultaneous_toms_join_to_their_own_physical_targets():
+    from mapping.drum_mapper import drum_event_identity, drum_pose_identity
+    events = [_hit(1000, "tom", name) for name in ("high", "mid", "floor")]
+    poses = map_events_to_drummer_v3_poses(schedule_drum_events(events))
+    lookup = {drum_pose_identity(p): p for p in poses}
+    assert len(lookup) == 3
+    for event in events:
+        key = drum_event_identity(event.timestamp_ms, event.drum_type,
+                                  event.frequency_band_info, event.cluster_id)
+        assert lookup[key]["tom_class"] == event.frequency_band_info["tom_class"]
