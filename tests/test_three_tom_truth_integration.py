@@ -105,3 +105,29 @@ def test_current_ride_and_crash_targets_remain_distinct():
         DRUMMER_V3_MODEL + "_RIDE",
         DRUMMER_V3_MODEL + "_CYMBAL_RIGHT",
     ]
+
+
+def test_owner_nine_alternates_snare_without_extra_hits():
+    from mapping.drum_mapper import OWNER_NINE_COMPONENTS, SNARE_LEFT, SNARE_RIGHT
+    events = [_hit(1000, "snare"), _hit(1100, "snare"), _hit(1200, "snare")]
+    poses = map_events_to_drummer_v3_poses(events, kit="owner_nine")
+    assert len(set(OWNER_NINE_COMPONENTS)) == 9
+    assert [p["component"] for p in poses] == [SNARE_LEFT, SNARE_RIGHT, SNARE_LEFT]
+    assert [p["timestamp_ms"] for p in poses] == [1000, 1100, 1200]
+
+
+def test_owner_ten_alternates_kick_without_extra_hits():
+    from mapping.drum_mapper import OWNER_TEN_COMPONENTS, KICK_LEFT, KICK_RIGHT
+    events = [_hit(1000, "kick"), _hit(1050, "kick"), _hit(1100, "kick")]
+    poses = map_events_to_drummer_v3_poses(schedule_drum_events(events), kit="owner_ten")
+    assert len(set(OWNER_TEN_COMPONENTS)) == 10
+    assert [p["component"] for p in poses] == [KICK_LEFT, KICK_RIGHT, KICK_LEFT]
+    assert [p["timestamp_ms"] for p in poses] == [1000, 1050, 1100]
+    assert all(p["intensity"] == 0.8 for p in poses)
+
+
+def test_owner_kit_does_not_relabel_ride_and_legacy_is_unchanged():
+    events = [_hit(1000, "ride"), _hit(1200, "snare")]
+    assert map_events_to_drummer_v3_poses(events) == map_events_to_drummer_v3_poses(events, kit="legacy")
+    poses = map_events_to_drummer_v3_poses(events, kit="owner_nine")
+    assert [p["drum_type"] for p in poses] == ["snare"]
