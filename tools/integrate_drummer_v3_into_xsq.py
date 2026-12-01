@@ -13,7 +13,12 @@ from audio.drummer_v3 import ANALYSIS_ENGINE
 from tools.drummer_v3_visual_masks import load_spec
 from mapping.drum_mapper import (
     DRUMMER_COMPONENTS,
+    OWNER_NINE_COMPONENTS,
+    SNARE_LEFT,
+    SNARE_RIGHT,
     DrumMappingConfig,
+    drum_event_identity,
+    drum_pose_identity,
     map_events_to_drummer_v3_poses,
     resolve_drum_streams,
 )
@@ -62,6 +67,22 @@ def component_visual_parts(snare_hand: str = "left") -> dict:
 # Compatibility value; injection refreshes it from the current generated xmodel.
 COMPONENT_VISUAL_PARTS = component_visual_parts()
 
+
+
+def owner_nine_visual_parts() -> dict:
+    """Reuse original snare surface with independently authored strike arms.
+
+    Geometry adapter only: caller must verify logical layout targets before
+    enabling the owner kit. A second kick cannot be inferred from this art.
+    """
+    left = component_visual_parts("left")
+    right = component_visual_parts("right")
+    snare = f"{DRUMMER_V3_MODEL}_SNARE"
+    result = {target: left[target] for target in OWNER_NINE_COMPONENTS
+              if target not in {SNARE_LEFT, SNARE_RIGHT}}
+    result[SNARE_LEFT] = left[snare]
+    result[SNARE_RIGHT] = right[snare]
+    return result
 
 def _find_or_create_element_effects(root: ET.Element) -> ET.Element:
     existing = root.find("ElementEffects")
@@ -154,10 +175,10 @@ def _add_on(
 
 
 def event_audit(typed_events, pose_events) -> list[dict[str, object]]:
-    assignments = {(row["timestamp_ms"], row["drum_type"]): row for row in pose_events}
+    assignments = {drum_pose_identity(row): row for row in pose_events}
     rows = []
     for event in typed_events:
-        mapped = assignments.get((event.timestamp_ms, event.drum_type))
+        mapped = assignments.get(drum_event_identity(event.timestamp_ms, event.drum_type, event.frequency_band_info, event.cluster_id))
         rows.append({"timestamp": event.timestamp, "type": event.drum_type,
                      "confidence": event.confidence, "velocity": event.velocity,
                      "source_onset_index": event.frequency_band_info.get("onset_index"),
@@ -248,12 +269,29 @@ def inject_drummer_v3(
     transcription_path: str | Path | None = None,
     review_path: str | Path | None = None,
     calibration_path: str | Path | None = None,
+    kit: str = "legacy",
 ) -> dict[str, object]:
     base_xsq = Path(base_xsq)
     output_xsq = Path(output_xsq)
     audio_path = Path(audio_path)
     if not base_xsq.exists() or not audio_path.exists():
         raise FileNotFoundError("Missing XSQ or audio input")
+
+    if kit not in {"legacy", "owner_nine"}:
+        raise ValueError("Native exporter supports legacy and owner_nine only")
+    targets = set(OWNER_NINE_COMPONENTS) if kit == "owner_nine" else DRUMMER_TARGETS
+    colors = dict(COMPONENT_HEX)
+    colors[SNARE_LEFT] = colors[SNARE_RIGHT] = colors[f"{DRUMMER_V3_MODEL}_SNARE"]
+    if kit == "owner_nine":
+        # Never manufacture missing logical models in an existing layout.
+        source_root = ET.parse(base_xsq).getroot()
+        names = {node.get("name") for node in source_root.iter("Element")}
+        if not targets <= names:
+            raise ValueError(f"Owner kit missing logical targets: {sorted(targets - names)}")
+        geometry = owner_nine_visual_parts()
+        required = {name for parts in geometry.values() for name, _ in parts}
+        if not required <= _visual_submodel_names():
+            raise ValueError("Owner kit missing native visual geometry")
 
     if transcription_path is None:
         if review_path is not None or calibration_path is not None:
@@ -276,12 +314,21 @@ def inject_drummer_v3(
     resolved = resolve_drum_streams(
         streams,
         config=DrumMappingConfig(intro_gate_enabled=False),
+        kit=kit,
     )
-    pose_events = map_events_to_drummer_v3_poses(resolved["events"])
-    assignments = {(e["timestamp_ms"],e["drum_type"]):e for e in pose_events}
+    pose_events = resolved["drummer_v3_pose_events"]
+    assignments = {}
+    for e in pose_events:
+        assignments.setdefault((e["timestamp_ms"], e["drum_type"]), []).append(e)
     for row in diagnostics.get("onset_audit", []):
         if row["rejection_reason"] is None:
-            mapped = assignments.get((round(row["timestamp"]*1000),row["drum_family"]))
+            candidates = assignments.get((round(row["timestamp"]*1000),row["drum_family"]), [])
+            mapped = candidates[0] if len(candidates) == 1 else None
+            if len(candidates) > 1:
+                row["scheduler_decision"] = "multiple_targets_require_source_identity"
+                row["physical_targets"] = [p["component"] for p in candidates]
+                row["physical_target"] = None
+                continue
             row["scheduler_decision"] = "scheduled" if mapped else "merge_or_clutter_suppressed"
             row["physical_target"] = mapped["component"] if mapped else None
 
@@ -307,7 +354,7 @@ def inject_drummer_v3(
     # geometry so a green tom never turns the drummer's arm green.
     logical_layer_name = f"{layer_name}_LOGIC"
     logical_layers: dict[str, ET.Element] = {}
-    for component in sorted(DRUMMER_TARGETS):
+    for component in sorted(targets):
         logical_layers[component] = _layer_for(
             container,
             elements,
@@ -319,6 +366,8 @@ def inject_drummer_v3(
 
     visual_parts = component_visual_parts()
     right_visual_parts = component_visual_parts("right")
+    if kit == "owner_nine":
+        visual_parts = right_visual_parts = owner_nine_visual_parts()
     required_visual = {
         name
         for parts in (*visual_parts.values(), *right_visual_parts.values())
@@ -347,7 +396,7 @@ def inject_drummer_v3(
 
     for event in pose_events:
         component = str(event["component"])
-        if component not in DRUMMER_TARGETS:
+        if component not in targets:
             raise ValueError(f"Non-canonical drummer target emitted: {component}")
         start_ms = int(event["timestamp_ms"])
         end_ms = int(event["end_ms"])
@@ -361,7 +410,7 @@ def inject_drummer_v3(
             start_ms,
             end_ms,
             intensity,
-            palette_hex=COMPONENT_HEX[component],
+            palette_hex=colors[component],
             source_component=component,
             source_type=drum_type,
             source_pose=pose,
@@ -444,7 +493,8 @@ def inject_drummer_v3(
         "scheduled_drum_type_counts": scheduled_counts,
         "component_counts": component_counts,
         "targets": sorted(DRUMMER_TARGETS),
-        "target_count": len(DRUMMER_TARGETS),
+        "target_count": len(targets),
+        "kit": kit,
         "visual_submodels": sorted(required_visual),
         "analysis": diagnostics,
         "event_audit": event_audit(typed_events, pose_events),
@@ -466,6 +516,7 @@ def main() -> int:
     parser.add_argument("--drum-events", type=Path, help="Source-hash-verified polyphonic drum transcription JSON")
     parser.add_argument("--drum-review", type=Path, help="Source-bound reviewed identities for existing tom attacks")
     parser.add_argument("--drum-calibration", type=Path, help="Source-bound attack/body tom exemplars for unresolved identities")
+    parser.add_argument("--kit", choices=("legacy", "owner_nine"), default="legacy")
     args = parser.parse_args()
 
     report = inject_drummer_v3(
@@ -476,6 +527,7 @@ def main() -> int:
         transcription_path=args.drum_events,
         review_path=args.drum_review,
         calibration_path=args.drum_calibration,
+        kit=args.kit,
     )
     payload = json.dumps(report, indent=2, sort_keys=True)
     print(json.dumps({k:v for k,v in report.items() if k not in {"analysis", "event_audit"}}, indent=2))

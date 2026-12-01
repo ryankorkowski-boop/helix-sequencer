@@ -1296,3 +1296,15 @@ Android manual packaging gate implemented in 442d26c3cdae90c252fd65b8926f056bfd3
 - [x] Implement input/output receipt validation and isolated fresh generation (`e0efe160ac0ec7cd4805f9f97ef3f6737cd9667e`).
 - [ ] Verify cache hits, changed inputs, dirty tree and failed generation with regression tests.
 - [ ] Confirm native MP4 run 44793419539; visual approval remains pending.
+
+## December 1 · Truths historical recovery acceptance
+Owner identifies [Truths](https://drive.google.com/drive/folders/1SUtLHdk1nncBrQssmBpYHUeE327Q1VJj) as near-perfect visual baseline. Preserve original private media. Existing `docs/TRUTHS_DRUMMER_VOCAL_INTEGRATION_20261115.md` pins four hashes and identifies one vocal timing failure. Current mapper retains physical-target debounce and simultaneous distinct-hit exemption, but nine components versus historical eight requires artwork verification (do not remove ride blindly). New regression cases will protect the current nine-target mapping, rapid kick doubles and ambiguous-bus rejection. No runtime changes; synthetic logic tests do not establish audio or native visual acceptance. Exact generating commits, matched 3s/30s renders and commercial model clearance remain open. Zero spend; no competing engine.
+
+### Owner drummer contract clarification
+Nine targets: three toms, left/right snare, left/right crash, hi-hat, kick. Ten replaces kick with left/right kick. Opt-in mapper and complete-component capability selector implemented; legacy default preserved. Alternation is staging, not acoustic identity. Ride evidence is not relabeled. Twelve focused tests authored, execution pending. Native injector still hardcodes logical lanes and surface/actuator geometry; do not activate new kit until matching artwork and exporter support are verified. Band and injector audit also found timestamp/type joins that can collapse simultaneous distinct toms; repair with target-aware identity before native acceptance. No native render or release approval. Zero spend.
+
+### Simultaneous tom identity repair
+Mapper retains cluster identity and normalized physical tom class; band cue join and native event audit use these keys instead of timestamp/type alone. Native onset audit reports multiple candidates rather than guessing when source identity is absent. Added thirteenth focused regression test. Runtime verification pending; artwork and native kit activation still blocked on geometry. No claim of visual repair or release acceptance.
+
+### Geometry recovery checkpoint
+Inspected `fixtures/band_geometry/drummer_v3_pose_spec.json`: original snare surface has distinct left/right actuator variants with authored shoulder transforms and contact points; kick has one surface and no second pedal geometry. Added owner-nine visual adapter reusing existing snare surface and independent strike arms; no invented artwork, no production activation. Native logical target aliases, layout validation, geometry tests and render remain pending. Double kick requires separately authored surface/pedal geometry. Zero spend.
