@@ -458,6 +458,7 @@ def map_events_to_drummer_v3_poses(
                 "submodels": list(components),
                 "components": list(components),
                 "tom_class": tom_class,
+                "cluster_id": event.cluster_id,
                 "tom_class_source": tom_class_source,
                 "intensity": round(event.velocity, 3),
                 "confidence": event.confidence,
@@ -477,6 +478,17 @@ def map_events_to_drummer_v3_poses(
             prior["end_ms"] = min(int(prior["end_ms"]), int(hit["timestamp_ms"]) - 50)
         previous_tom[component] = hit
     return mapped
+
+
+def drum_event_identity(timestamp_ms: int, drum_type: str, info: dict, cluster_id=None) -> tuple:
+    """Join source events without collapsing distinct simultaneous toms."""
+    event = DrumEvent(timestamp_ms / 1000, 0.0, 0.0, info, cluster_id, drum_type)
+    return (timestamp_ms, drum_type, _physical_hit_key(event)[1], cluster_id)
+
+
+def drum_pose_identity(pose: dict) -> tuple:
+    return (int(pose["timestamp_ms"]), str(pose["drum_type"]),
+            pose.get("tom_class") or "", pose.get("cluster_id"))
 
 
 def map_events_to_drummer_components(events: Iterable[DrumEvent], *, kit: str = "legacy") -> list[dict[str, object]]:
