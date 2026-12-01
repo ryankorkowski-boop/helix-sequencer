@@ -1296,3 +1296,12 @@ Android manual packaging gate implemented in 442d26c3cdae90c252fd65b8926f056bfd3
 - [x] Implement input/output receipt validation and isolated fresh generation (`e0efe160ac0ec7cd4805f9f97ef3f6737cd9667e`).
 - [ ] Verify cache hits, changed inputs, dirty tree and failed generation with regression tests.
 - [ ] Confirm native MP4 run 44793419539; visual approval remains pending.
+
+## December 1 · Neutral Helix branding
+
+**Goal:** Remove unnecessary personal and external company branding from first-party UI, comments, documentation and internal identifiers. Preserve all required attribution, copyright, license notices, dependency identifiers, protocol compatibility and historical evidence.
+**Changed:** MASTER_TODO.md only; establishes a release cleanup gate. Initial inspection found no targeted personal-name matches in the indexed default branch or inspected integration audio modules and user guides. Historical branch naming still needs migration.
+**Preserved behavior:** All sequencing and audio intelligence; no runtime edits or history rewrite.
+**Tests/evidence:** Static inspection only; no runtime tests. Full-tree audit and safe identifier migration remain open. Verify imports, serialization, configuration compatibility and license bundle before acceptance.
+**Limitations/deferred:** Full tree and branch rename/delete operations unavailable through current connector. Do not delete active refs or remove legal credits. No release approval.
+**Regression risk:** None from this documentation-only change; future renames require compatibility tests.
