@@ -14,6 +14,8 @@ from tools.drummer_v3_visual_masks import load_spec
 from mapping.drum_mapper import (
     DRUMMER_COMPONENTS,
     DrumMappingConfig,
+    drum_event_identity,
+    drum_pose_identity,
     map_events_to_drummer_v3_poses,
     resolve_drum_streams,
 )
@@ -154,10 +156,10 @@ def _add_on(
 
 
 def event_audit(typed_events, pose_events) -> list[dict[str, object]]:
-    assignments = {(row["timestamp_ms"], row["drum_type"]): row for row in pose_events}
+    assignments = {drum_pose_identity(row): row for row in pose_events}
     rows = []
     for event in typed_events:
-        mapped = assignments.get((event.timestamp_ms, event.drum_type))
+        mapped = assignments.get(drum_event_identity(event.timestamp_ms, event.drum_type, event.frequency_band_info, event.cluster_id))
         rows.append({"timestamp": event.timestamp, "type": event.drum_type,
                      "confidence": event.confidence, "velocity": event.velocity,
                      "source_onset_index": event.frequency_band_info.get("onset_index"),
@@ -278,10 +280,18 @@ def inject_drummer_v3(
         config=DrumMappingConfig(intro_gate_enabled=False),
     )
     pose_events = map_events_to_drummer_v3_poses(resolved["events"])
-    assignments = {(e["timestamp_ms"],e["drum_type"]):e for e in pose_events}
+    assignments = {}
+    for e in pose_events:
+        assignments.setdefault((e["timestamp_ms"], e["drum_type"]), []).append(e)
     for row in diagnostics.get("onset_audit", []):
         if row["rejection_reason"] is None:
-            mapped = assignments.get((round(row["timestamp"]*1000),row["drum_family"]))
+            candidates = assignments.get((round(row["timestamp"]*1000),row["drum_family"]), [])
+            mapped = candidates[0] if len(candidates) == 1 else None
+            if len(candidates) > 1:
+                row["scheduler_decision"] = "multiple_targets_require_source_identity"
+                row["physical_targets"] = [p["component"] for p in candidates]
+                row["physical_target"] = None
+                continue
             row["scheduler_decision"] = "scheduled" if mapped else "merge_or_clutter_suppressed"
             row["physical_target"] = mapped["component"] if mapped else None
 
