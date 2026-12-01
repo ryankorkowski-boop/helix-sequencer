@@ -38,6 +38,16 @@ KICK_LEFT = f"{DRUMMER_V3_MODEL}_KICK_LEFT"
 KICK_RIGHT = f"{DRUMMER_V3_MODEL}_KICK_RIGHT"
 OWNER_NINE_COMPONENTS = (KICK, SNARE_LEFT, SNARE_RIGHT, HI_HAT, TOM_HIGH, TOM_MID, TOM_FLOOR, CYMBAL_LEFT, CYMBAL_RIGHT)
 OWNER_TEN_COMPONENTS = (KICK_LEFT, KICK_RIGHT, *OWNER_NINE_COMPONENTS[1:])
+def select_drummer_kit(available_components: Iterable[str]) -> str:
+    """Select only a fully supported owner kit; partial artwork stays legacy."""
+    available = set(available_components)
+    if set(OWNER_TEN_COMPONENTS) <= available:
+        return "owner_ten"
+    if set(OWNER_NINE_COMPONENTS) <= available:
+        return "owner_nine"
+    return "legacy"
+
+
 TOM_COMPONENT_BY_CLASS = {"high": TOM_HIGH, "mid": TOM_MID, "floor": TOM_FLOOR}
 TOM_POSE_BY_CLASS = {
     "high": "tom_high_hit",
