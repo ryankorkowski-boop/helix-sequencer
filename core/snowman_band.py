@@ -572,14 +572,16 @@ def _build_intelligent_drum_cues(
     # plan states which physical target and hand each strike uses instead of
     # leaving every consumer to re-derive (and possibly disagree about) it.
     staged = {
-        (int(pose["timestamp_ms"]), str(pose["drum_type"])): pose
+        drum_mapper.drum_pose_identity(pose): pose
         for pose in resolved.get("drummer_v3_pose_events", [])
     }
     cues: list[dict[str, Any]] = []
     for idx, item in enumerate(mapped):
         start_ms = int(item["timestamp_ms"])
         drum_type = str(item["drum_type"])
-        pose = staged.get((start_ms, drum_type), {})
+        pose = staged.get(drum_mapper.drum_event_identity(
+            start_ms, drum_type, item["frequency_band_info"], item["cluster_id"]
+        ), {})
         effect = effect_cues[idx] if idx < len(effect_cues) else {}
         cue = {
             "performer": "drummer",
