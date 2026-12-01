@@ -84,3 +84,24 @@ def test_unclassified_toms_still_fail_closed():
         DrumMappingConfig(intro_gate_enabled=False),
     )
     assert [event.drum_type for event in schedule] == ["kick"]
+
+
+def test_rapid_kick_doubles_keep_intensity():
+    hits = schedule_drum_events([_hit(1000, "kick"), _hit(1050, "kick")])
+    assert [(h.timestamp_ms, h.velocity) for h in hits] == [(1000, 0.8), (1050, 0.8)]
+
+
+def test_ambiguous_bus_never_creates_physical_hits():
+    assert schedule_drum_events([_hit(1000, "drum_bus")]) == []
+    assert map_events_to_drummer_v3_poses([_hit(1000, "drum_bus")]) == []
+
+
+def test_current_ride_and_crash_targets_remain_distinct():
+    poses = map_events_to_drummer_v3_poses([
+        _hit(1000, "cymbal"), _hit(1200, "ride"), _hit(1400, "cymbal")
+    ])
+    assert [p["component"] for p in poses] == [
+        DRUMMER_V3_MODEL + "_CYMBAL_LEFT",
+        DRUMMER_V3_MODEL + "_RIDE",
+        DRUMMER_V3_MODEL + "_CYMBAL_RIGHT",
+    ]
