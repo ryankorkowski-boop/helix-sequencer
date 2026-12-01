@@ -586,7 +586,9 @@ def resolve_drum_streams(
         "events": scheduled,
         "mapped_events": map_events_to_submodels(scheduled),
         "drummer_v3_pose_events": poses,
-        "drummer_component_events": map_events_to_drummer_components(scheduled, kit=kit),
+        "drummer_component_events": (map_events_to_drummer_components(scheduled)
+                                     if kit == "legacy" else
+                                     map_events_to_drummer_components(scheduled, kit=kit)),
         "counts": {
             key: len(
                 [
