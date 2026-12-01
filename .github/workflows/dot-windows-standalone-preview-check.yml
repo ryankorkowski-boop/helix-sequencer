@@ -1,0 +1,64 @@
+name: Windows standalone MP4 baseline
+on:
+  push:
+    branches: [dot/windows-standalone-preview-check-20261201]
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the Windows preview dependencies
+        run: python -m pip install -r requirements-windows-portable.txt
+      - name: Run Helix preview with FFmpeg and xLights absent
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          # A short excerpt from the publisher's CC0 Potassium recordings.
+          curl.exe -fSL --max-time 90 https://potassium.ichbinsoftware.com/4.Potassium_Stem_KICK.wav -o input-kick.wav
+          if ($LASTEXITCODE -ne 0) { throw "Recorded diagnostic fixture unavailable." }
+          $python = (Get-Command python).Source
+          $env:PATH = "$(Split-Path $python);$env:SystemRoot\System32;$env:SystemRoot"
+          Remove-Item Env:IMAGEIO_FFMPEG_EXE -ErrorAction SilentlyContinue
+          Remove-Item Env:CONDA_PREFIX -ErrorAction SilentlyContinue
+          @'
+          import importlib.util
+          import shutil
+          import tempfile
+          from pathlib import Path
+
+          import soundfile as sf
+
+          assert shutil.which("ffmpeg") is None, "FFmpeg unexpectedly on PATH"
+          assert shutil.which("xLights") is None, "xLights unexpectedly on PATH"
+          site = Path(importlib.util.find_spec("imageio_ffmpeg").origin).parent
+          for f in (site / "binaries").glob("ffmpeg*.exe"):
+              f.unlink()
+          assert not list((site / "binaries").glob("ffmpeg*.exe"))
+          from tools.preview_renderer import parse_models, render_sequence_to_mp4
+
+          with tempfile.TemporaryDirectory() as d:
+              root = Path(d)
+              seq = root / "preview.xsq"
+              shutil.copy2("template.xsq", seq)
+              with sf.SoundFile("input-kick.wav") as recorded:
+                  recorded.seek(61 * recorded.samplerate)
+                  clip = recorded.read(3 * recorded.samplerate)
+                  assert abs(clip).max() > 0.001, "Recorded excerpt is unexpectedly quiet"
+                  sf.write(root / "soundtrack.wav", clip, recorded.samplerate, subtype="PCM_16")
+              movie = render_sequence_to_mp4(seq, parse_models(Path("xlights_rgbeffects.xml")),
+                                             root / "soundtrack.wav", fps=20,
+                                             width=320, height=240, max_seconds=3)
+              data = movie.read_bytes()
+              assert data[4:8] == b"ftyp" and b"vide" in data and b"soun" in data, (
+                  "MP4 must contain both video and audio tracks"
+              )
+              print("Preview generated (stream presence only; sync requires a separate decoded check).")
+          '@ | Set-Content -Encoding utf8 windows_preview_runner.py
+          & $python windows_preview_runner.py
+          if ($LASTEXITCODE -ne 0) { throw "Standalone Helix preview failed." }
