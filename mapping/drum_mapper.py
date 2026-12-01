@@ -32,6 +32,12 @@ DRUMMER_COMPONENTS = tuple(
 )
 # The owner's nine-cue kit: kick, snare, hi-hat, three toms, two crashes, ride.
 KICK, SNARE, HI_HAT, TOM_HIGH, TOM_MID, TOM_FLOOR, CYMBAL_LEFT, CYMBAL_RIGHT, RIDE = DRUMMER_COMPONENTS
+SNARE_LEFT = f"{DRUMMER_V3_MODEL}_SNARE_LEFT"
+SNARE_RIGHT = f"{DRUMMER_V3_MODEL}_SNARE_RIGHT"
+KICK_LEFT = f"{DRUMMER_V3_MODEL}_KICK_LEFT"
+KICK_RIGHT = f"{DRUMMER_V3_MODEL}_KICK_RIGHT"
+OWNER_NINE_COMPONENTS = (KICK, SNARE_LEFT, SNARE_RIGHT, HI_HAT, TOM_HIGH, TOM_MID, TOM_FLOOR, CYMBAL_LEFT, CYMBAL_RIGHT)
+OWNER_TEN_COMPONENTS = (KICK_LEFT, KICK_RIGHT, *OWNER_NINE_COMPONENTS[1:])
 TOM_COMPONENT_BY_CLASS = {"high": TOM_HIGH, "mid": TOM_MID, "floor": TOM_FLOOR}
 TOM_POSE_BY_CLASS = {
     "high": "tom_high_hit",
@@ -361,7 +367,12 @@ def _pose_components(
     return (), None, "unknown_rejected"
 
 
-def map_events_to_drummer_v3_poses(events: Iterable[DrumEvent]) -> list[dict[str, object]]:
+def map_events_to_drummer_v3_poses(
+    events: Iterable[DrumEvent], *, kit: str = "legacy"
+) -> list[dict[str, object]]:
+    """Opt-in owner kit routing; side assignment is staging, not acoustic identity."""
+    if kit not in {"legacy", "owner_nine", "owner_ten"}:
+        raise ValueError(f"Unknown drummer kit: {kit}")
     ordered = sorted(
         (event for event in events if event.drum_type != "drum_bus"
          and (event.drum_type != "tom" or _explicit_tom_class(event)[0] is not None)),
@@ -376,6 +387,7 @@ def map_events_to_drummer_v3_poses(events: Iterable[DrumEvent]) -> list[dict[str
     tom_index = 0
     cymbal_index = 0
     snare_index = 0
+    kick_index = 0
     for event in ordered:
         if event.drum_type == "tom":
             pose = drummer_v3_pose_for_event(event, tom_index)
@@ -411,6 +423,18 @@ def map_events_to_drummer_v3_poses(events: Iterable[DrumEvent]) -> list[dict[str
         elif event.drum_type == "cymbal":
             hand = "left" if components[0] == CYMBAL_LEFT else "right"
 
+        foot = None
+        if kit != "legacy":
+            if event.drum_type == "ride":
+                # No ride target in the owner kit; never mislabel as a crash.
+                continue
+            if event.drum_type == "snare":
+                components = (SNARE_LEFT if hand == "left" else SNARE_RIGHT,)
+            if event.drum_type == "kick" and kit == "owner_ten":
+                foot = "left" if kick_index % 2 == 0 else "right"
+                kick_index += 1
+                components = (KICK_LEFT if foot == "left" else KICK_RIGHT,)
+
         mapped.append(
             {
                 "timestamp_ms": event.timestamp_ms,
@@ -419,6 +443,7 @@ def map_events_to_drummer_v3_poses(events: Iterable[DrumEvent]) -> list[dict[str
                 "drum_type": event.drum_type,
                 "pose": pose,
                 "hand": hand,
+                **({"foot": foot} if kit == "owner_ten" else {}),
                 "component": components[0],
                 "submodels": list(components),
                 "components": list(components),
@@ -444,9 +469,9 @@ def map_events_to_drummer_v3_poses(events: Iterable[DrumEvent]) -> list[dict[str
     return mapped
 
 
-def map_events_to_drummer_components(events: Iterable[DrumEvent]) -> list[dict[str, object]]:
+def map_events_to_drummer_components(events: Iterable[DrumEvent], *, kit: str = "legacy") -> list[dict[str, object]]:
     placements: list[dict[str, object]] = []
-    for event in map_events_to_drummer_v3_poses(events):
+    for event in map_events_to_drummer_v3_poses(events, kit=kit):
         for component in event["components"]:
             placements.append({**event, "component": component})
     return placements
@@ -489,6 +514,7 @@ def resolve_drum_streams(
     fallback_hats: Iterable[int] = (),
     fallback_cymbals: Iterable[int] = (),
     config: DrumMappingConfig = DrumMappingConfig(),
+    kit: str = "legacy",
 ) -> dict[str, object]:
     """Resolve only typed drum evidence into the nine physical components.
 
@@ -528,7 +554,7 @@ def resolve_drum_streams(
         config,
     )
     scheduled = schedule_drum_events(gated_events, config)
-    poses = map_events_to_drummer_v3_poses(scheduled)
+    poses = map_events_to_drummer_v3_poses(scheduled, kit=kit)
 
     return {
         "fallback_mode": fallback_mode,
@@ -538,7 +564,7 @@ def resolve_drum_streams(
         "events": scheduled,
         "mapped_events": map_events_to_submodels(scheduled),
         "drummer_v3_pose_events": poses,
-        "drummer_component_events": map_events_to_drummer_components(scheduled),
+        "drummer_component_events": map_events_to_drummer_components(scheduled, kit=kit),
         "counts": {
             key: len(
                 [
