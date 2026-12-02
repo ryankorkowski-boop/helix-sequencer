@@ -10406,6 +10406,37 @@ def build_all_models_all_effects_sequence(
     return out_path
 
 
+def _apply_spatial_audio_viz(*, xsq, parsed_layout, audio, audio_path: Path, out_path: Path) -> None:
+    """Opt-in spatial audio visualizer layers (HELIX_SPATIAL_VIZ=1).
+
+    Off by default: with the flag unset this returns before importing
+    anything else, so the default XSQ is byte-identical.
+    """
+    from helix_viz.config import spatial_viz_enabled
+
+    if not spatial_viz_enabled():
+        return
+    if parsed_layout is None:
+        log("[WARN] Spatial audio viz skipped: no parsed layout (pass --layout-file).")
+        return
+    try:
+        from helix_viz.engine_hook import run_spatial_viz
+
+        run_spatial_viz(
+            xsq_root=xsq.root,
+            elements=xsq.elements,
+            parsed_layout=parsed_layout,
+            audio_path=audio_path,
+            out_path=out_path,
+            y=getattr(audio, "y", None),
+            sr=getattr(audio, "sr", None),
+            log=log,
+            registrar=register_palette_index,
+        )
+    except Exception as exc:
+        log(f"[WARN] Spatial audio viz skipped: {exc!r}")
+
+
 def run_variant(
     style: VariantStyle,
     template_xsq: Path,
@@ -12907,6 +12938,8 @@ def run_variant(
     validate_report_payload(payload)
     write_report(report_path(out_path), payload)
     write_sequence_notes(notes_path(out_path), payload)
+
+    _apply_spatial_audio_viz(xsq=xsq, parsed_layout=parsed_layout, audio=audio, audio_path=audio_path, out_path=out_path)
 
     log("[6/8] Writing sequence")
     base.normalize_display_views(xsq.root, force=True)
