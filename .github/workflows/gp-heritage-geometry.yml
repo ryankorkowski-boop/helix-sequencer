@@ -11,21 +11,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python tools/gp_perimeter_geometry.py
-      - run: python tools/gp_geometry_manifest.py > gp-geometry.json
-      - run: |
-          python - <<'PY'
-          import json, xml.etree.ElementTree as ET
-          d=json.load(open('gp-geometry.json'))
-          models={m.get('name'):m.get('StartChannel') for m in ET.parse('xlights_rgbeffects.xml').iter('model')}
-          assert len(d['trees'])==12
-          for tree in d['trees']:
-              assert all(str(c) in models.values() for c in tree['channels'].values())
-          for i,arch in enumerate(d['arches'],1):
-              assert list(map(int,[models[f'Arch {i} Sec {s}'] for s in (1,2,3,4,6,7,8,9)]))==arch
-              assert int(models[f'Arch {i} Sec 5'])==d['retired'][i-1]
-          PY
+      - run: python -m pip install pytest
+      - run: python -m pytest -q tests/test_gp_heritage_3d.py
+      - run: python tools/gp_export_preview.py xlights_rgbeffects.xml /tmp/gp-show/xlights_rgbeffects.xml
       - uses: actions/upload-artifact@v4
         with:
-          name: gp-provisional-geometry
-          path: gp-geometry.json
+          name: gp-heritage-unpowered-show-layout
+          path: /tmp/gp-show/*

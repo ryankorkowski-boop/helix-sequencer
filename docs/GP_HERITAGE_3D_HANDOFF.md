@@ -1,0 +1,49 @@
+# GP Heritage 256: 3D reconstruction and native review
+ 
+Owner visual acceptance is not yet given. Working branch `feature/gp-heritage-3d`; starting milestone `b97278ce3a7ad728985d2be0278bf9e54f68b605`. Master coordination: [#272](https://github.com/ryankorkowski-boop/helix-sequencer/issues/272#issuecomment-7343606064). Helix engine verified separately at S07 `caf08ebf6b6c2cb43d815ba23804dedb998a3d65` (PR #292) on recovered integration; this branch does not merge or replace that engine.
+
+## Physical/electrical provenance
+
+- Authoritative root XML is byte-identical to the archived source-backup XML (SHA-256 `1f3b0abaae93429f96e52710e33067cb6b49214132428d30f428269e8d2e7c0b`). The original root layout and XSQ template remain untouched. Existing 256 model names, starts, and all 59 group definitions are preserved exactly. The template has several pre-existing aliases that do not match the current layout, including `Roof Top White C9s`; the new sequence starts from verified layout identities rather than arbitrarily guessing how to bind stale rows.
+- Original `merRy christmas 4` at address 164 is oddly configured as one RGB node. That spans addresses 164–166 and would overlap two neighboring letter circuits. Reconstruction keeps name/address but corrects it to a single intensity circuit per the owner’s AC model; the mapping manifest flags the discrepancy. Original intensity placeholders using black are shown in neutral white for preview.
+- Channels 133, 142, 151, 160 are retained inactive. All 32 generic addresses (225–256) are visible for research in `GP Reserved Addresses`, not given geometry or new cues. The existing `10_NOTES_MAIN` and `11_NOTES_MIRROR` labels refer to those addresses, not proof of ribbon-tree ownership. No ribbon channels are asserted. Center Blvd remains independently wired; the tiny pole is only a visual placeholder for its unverified physical fixture.
+- The twelve perimeter trees are four, two, three, and three in LEFT_TREE, BLVD_LEFT, BLVD_RIGHT, and RIGHT_LINDEN respectively. Heights are 21–25 feet, trunk pitch is one foot, and each crown retains its compressed two-turn pitch/expansion through an additional half rotation. Each R/G/W Custom model keeps exactly one node ID repeated across its existing physical trees; no model-to-model wire links or added addresses. Shared-circuit trees cannot chase individually in hardware.
+- House/garage/terrain and a ten-foot projection aperture are unpowered xLights Mesh scenery (separate from model rows). Building proportions, tree locations, arch yaw/depth, clockwise orientation of mega-tree sectors, flooding, beat sticks and visible architectural details are reconstruction estimates, not a survey. Mega tree at back right, 26 original circuits; four arches, eight independently driven sections each, no synthesized apex section. Nine line trees and four garage trees retain separate R/G/W circuits. Both familiar existing candy-cane banks use native single-intensity polylines.
+- The HelixHelps owner supplied a portrait Wadena capture (720×1568; 198.2 seconds overall with playback UI). In a private workspace extracted 396 reference frames at two fps and reviewed points including 25, 31.5, 40.5, 49.5, 59.5, 67.5, 76.5, 94.5, 112.5, 126, 154, 160, 166, and 190 s. These support the raised rear/right mega tree, major roof/garage projections, main wreath, prominent left tree clusters, further right lights, and near/right vertical impact fixture. Many arch feet and landscaping are partly outside the shot or occluded. The owner specification and original electrical group order, not invented meter-precise footage measurements, underlie these placements. Source media, audio, and extracted frames are not copied to the repository.
+- `xlights_networks.xml` is a **non-output preview controller**; there is no invented unit-to-dimmer controller assignment. Rebind to confirmed hardware before any physical test; do not treat this as a hardware commissioning file.
+
+## Tested
+
+- Focused geometry, source-template comparison and exporter determinism tests passed locally (6 tests). The push-time job exercises the same without any private footage.
+- xLights 2026.21 rendered the four 3-second diagnostic XSQs. Expanded sparse FSEQ frames to the 256-address domain with omitted slots set to zero. Perimeter: 12 isolated switches; mega/arches: 58 intended channel events (32+26); candy: 46 channel events covering the two 16-key banks, chord and retrigger; placement: all 220 mapped active addresses in the dedicated layout diagnostic. Each decoded frame matched the intended channel set exactly. The placement diagnostic deliberately shows all mapped fixtures together; it is not a musical sequence.
+- Ran Helix 27.3 on the exact original captured musical performance: a standalone 30-second review at original 39–69 seconds and the available 191-second performance portion at original 3–194 seconds. No synthetic audio, no copied legacy cue schedule, no purported original studio edit or source-qualified stems. Diagnostic local HPSS is explicitly not neural production separation; the music routing claims are pitch/rhythm-based, not certified vocalist/performer detection.
+- S07 recognized one actual 16-key mirrored route. Reported 280 and 1,282 note-envelope effects respectively before rendering. Nested groups covering retired/unresolved circuits or blanket cane-bank geometry are not eligible for automatic GP sequencing. FSEQ confirmed zero mismatched mirrored activation in both musical reviews after shared-bank competitor suppression. The guard does not move or invent cue times and leaves the full original grouping intact in the show.
+- Applied a GP-specific small budget to the engine's existing fill: at most 13 infrastructure circuits may retain their original dim gap fills, so the property remains readable without blanketing the sky/yard or individual notes. No external synthetic cue scheduler.
+- Final native FSEQ results:
+
+| Recording | Native duration | Frame count × address slots | Active channels median / maximum | Reserved channels activated | Mirror mismatches | ≥70% mapped channels rising on same frame |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Review excerpt | 30.0 s | 600 × 256 | 18 / 63 | 0 | 0 | 0 |
+| Available captured performance | 191.0 s | 3820 × 256 | 18 / 83 | 0 | 0 | 0 |
+
+## Reproduce
+
+Build the native show scene with no private media:
+
+```sh
+python tools/gp_export_preview.py xlights_rgbeffects.xml /tmp/gp-show/xlights_rgbeffects.xml
+python tools/gp_show_sequence.py template.xsq /tmp/gp-show/xlights_rgbeffects.xml /tmp/gp-show/diagnostic.xsq --diagnostic mega-arches
+python -m pytest -q tests/test_gp_heritage_3d.py
+```
+
+Open the show folder in xLights; in Layout select the desired GP Viewpoint. The default 3D viewpoint can also be restored manually. Model viewscapes are numeric channel-independent camera poses; scenery OBJ/MTL must travel with the XML. Run the existing Helix engine, with owner-authorized audio stored locally (not a GitHub workflow upload):
+
+```sh
+python tools/gp_helix_runner.py --engine /path/to/integrated-s07 --audio /local/music.wav --show /tmp/gp-show --name GP-review
+python tools/gp_audit_fseq.py /tmp/gp-show/GP-review.fseq
+```
+
+## Remaining checks and immediately executable next step
+
+- Inspect actual xLights House Preview renders with the calibrated views, paying attention to arch ground positions, suspect ribbon identity, and shared-tree crown read. Model fixtures are editable; several exact dimensions and estate orientations cannot be established uniquely from the street recording alone.
+- Private review at present: owner approval pending. Do not publish private original media or synchronized output using it; share directly through the authorized user-library destination. Public branch/workflow may contain programmatic geometry and measurement-only audit information, not the inspection footage, extracted audio, or unapproved replay.

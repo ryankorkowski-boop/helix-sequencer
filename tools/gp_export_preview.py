@@ -1,39 +1,176 @@
-"""Export a review candidate; never overwrite the source layout."""
+"""Export the GP Heritage show without modifying original geometry or configuration."""
+from __future__ import annotations
 import argparse
-import xml.etree.ElementTree as ET
+import hashlib
+import json
 from pathlib import Path
-from gp_geometry_manifest import build
+import xml.etree.ElementTree as ET
 
-def export(source, target):
-    if Path(source).resolve()==Path(target).resolve():
+from gp_geometry_manifest import build
+from gp_native_scene import add_native_scene
+
+WORLD_PER_FOOT=8
+X_ORIGIN=640
+Y_ORIGIN=215
+GRID_PER_FOOT=4
+REVIEW_ONLY="GP Reserved Addresses"
+LEGACY_RGB_ARTIFACT=(164,"merRy christmas 4")
+SHAPE_FIELDS=("X2","Y2","Z2","NumPoints","PointData","cPointData","Sphere",
+              "CustomModelCompressed","CustomModel","CustomStrings","StrandNames","NodeNames")
+
+
+def number(num):
+    return f"{num:.4f}"
+
+
+def custom_model(model,points):
+    vox={tuple(round(p[i]*GRID_PER_FOOT) for i in range(3)) for p in points}
+    lo=[min(p[i] for p in vox) for i in range(3)]
+    hi=[max(p[i] for p in vox) for i in range(3)]
+    width,height,depth=(hi[i]-lo[i]+1 for i in range(3))
+    # In xLights Custom layer 0 is +Z, i.e. nearest street in our frame.
+    rows={}
+    for x,y,z in vox:
+        rows.setdefault((z-lo[2],hi[1]-y),[]).append(x-lo[0])
+    layers=[]
+    empty=","*(width-1)
+    for z in range(depth):
+        lines=[]
+        for y in range(height):
+            cols=rows.get((z,y))
+            if not cols: lines.append(empty);continue
+            buf=[""]*width
+            for col in cols: buf[col]="1"
+            lines.append(",".join(buf))
+        layers.append(";".join(lines))
+    for key in SHAPE_FIELDS:
+        model.attrib.pop(key,None)
+    mid=[(lo[i]+hi[i])/(2*GRID_PER_FOOT) for i in range(3)]
+    model.attrib.update(DisplayAs="Custom",CustomModel="|".join(layers),
+      parm1=str(width),parm2=str(height),parm3=str(depth),versionNumber="7",
+      WorldPosX=number(X_ORIGIN+mid[0]*WORLD_PER_FOOT),
+      WorldPosY=number(Y_ORIGIN+mid[1]*WORLD_PER_FOOT),
+      WorldPosZ=number(-mid[2]*WORLD_PER_FOOT),
+      ScaleX="2.0000",ScaleY="2.0000",ScaleZ="2.0000",
+      RotateX="0.0000",RotateY="0.0000",RotateZ="0.0000",
+      PixelSize="2",LayoutGroup="Default")
+    # Original #000 is a design placeholder, not a physical fixture color.
+    # Keep the Single Color Intensity electrical type but display it neutral.
+    if model.get("StringType")=="Single Color Intensity" and model.get("CustomColor") in (None,"#000000"):
+        model.set("CustomColor","#FFFFFF")
+    return len(vox)
+
+
+def native_cane(model, points):
+    """A single AC string on a shaped polyline; real XYZ, no invented pixels."""
+    origin=points[0]
+    for key in SHAPE_FIELDS:
+        model.attrib.pop(key,None)
+    model.attrib.update(DisplayAs="Poly Line",parm1="1",parm2="30",parm3="1",
+        WorldPosX=number(X_ORIGIN+origin[0]*WORLD_PER_FOOT),
+        WorldPosY=number(Y_ORIGIN+origin[1]*WORLD_PER_FOOT),
+        WorldPosZ=number(-origin[2]*WORLD_PER_FOOT),
+        ScaleX="1.0000",ScaleY="1.0000",ScaleZ="1.0000",
+        RotateX="0.0000",RotateY="0.0000",RotateZ="0.0000",
+        NumPoints=str(len(points)),PointData=",".join(number((p[i]-origin[i])*WORLD_PER_FOOT*(1 if i<2 else -1))
+            for p in points for i in range(3)),
+        PixelSize="2",CustomColor="#FFFFFF",LayoutGroup="Default",versionNumber="7")
+    return 30
+
+
+def eligibility_layout(layout, target, reserved):
+    """Separate engine view only; never change authored show groups or identities."""
+    tree=ET.parse(layout)
+    root=tree.getroot(); models=root.find("models")
+    names={m.get("name").strip() for m in models if int(m.get("StartChannel")) in reserved}
+    for m in list(models):
+        if m.get("name").strip() in names: models.remove(m)
+    groups=root.find("modelGroups")
+    while True:
+        empty=[]
+        for g in groups:
+            eligible=[x.strip() for x in g.get("models","").split(",") if x.strip() and x.strip() not in names]
+            if not eligible: empty.append(g)
+            else: g.set("models",",".join(eligible))
+        if not empty: break
+        for g in empty:
+            names.add(g.get("name").strip())
+            groups.remove(g)
+    tree.write(target,encoding="utf-8",xml_declaration=True)
+
+
+def inspect_footprint(models):
+    by_channel={}
+    for m in models:
+        start=int(m.get("StartChannel"))
+        if start in by_channel: raise ValueError(f"duplicate address {start}")
+        by_channel[start]=m.get("name")
+    if set(by_channel)!=set(range(1,257)):
+        raise ValueError("expected exactly the original 256 numerical slots")
+    return by_channel
+
+
+def export(source,target, *, documents=True):
+    source=Path(source);target=Path(target)
+    if source.resolve()==target.resolve():
         raise ValueError("Refusing to overwrite original")
-    tree=ET.parse(source)
-    models={m.get("name"):m for m in tree.iter("model")}
-    before={n:m.get("StartChannel") for n,m in models.items()}
-    d=build()
-    # One disconnected voxel model per existing color circuit. No connecting lines.
-    for group in sorted({t["group"] for t in d["trees"]}):
-        members=[t for t in d["trees"] if t["group"]==group]
-        pts=[p for t in members for p in t["points"]]
-        scale=2
-        low=[min(p[i] for p in pts) for i in range(3)]
-        vox={(round((p[0]-low[0])*scale),round((p[1]-low[1])*scale),round((p[2]-low[2])*scale)) for p in pts}
-        w,h,z=[max(p[i] for p in vox)+1 for i in range(3)]
-        # All bulbs share one intensity channel, using repeated custom node 1.
-        data="|".join(";".join(",".join("1" if (x,y,k) in vox else "" for x in range(w)) for y in reversed(range(h))) for k in range(z))
-        for channel in members[0]["channels"].values():
-            matches=[m for m in models.values() if m.get("StartChannel")==str(channel)]
-            assert len(matches)==1
-            m=matches[0]
-            m.set("DisplayAs","Custom")
-            m.set("CustomModel",data)
-            m.set("parm1",str(w));m.set("parm2",str(h));m.set("parm3",str(z))
-            for key in ("X2","Y2","Z2","NumPoints","PointData","cPointData"):
-                m.attrib.pop(key,None)
-    assert before=={n:m.get("StartChannel") for n,m in models.items()}
-    tree.write(target,encoding="UTF-8",xml_declaration=True)
+    tree=ET.parse(source);root=tree.getroot()
+    models=root.findall("./models/model")
+    before=inspect_footprint(models)
+    original_groups={g.get('name'): dict(g.attrib) for g in root.find("modelGroups")}
+    design=build(source)
+    unmapped=set(design["unknown"]);retired=set(design["retired"])
+    manifest={}; pixel_stats={}
+    layer=root.find("layoutGroups")
+    for group in list(layer):
+        group.attrib.pop("backgroundImage",None)
+    if not any(g.get("name")==REVIEW_ONLY for g in layer):
+        ET.SubElement(layer,"layoutGroup",name=REVIEW_ONLY)
+    for m in models:
+        name=m.get("name"); ch=int(m.get("StartChannel")); prior=m.get("StringType")
+        status="mapped"
+        if (ch,name)==LEGACY_RGB_ARTIFACT and prior=="RGB Nodes":
+            # Source uses RGB at 164, overlapping the existing 165 and 166.
+            # AC layout owner confirmed one circuit per address. Preserve name/
+            # address, honor the AC requirement, flag the sole correction.
+            m.set("StringType","Single Color Intensity")
+        elif not prior.startswith("Single Color "):
+            raise ValueError(f"unexpected electrical type: {name} / {prior}")
+        if ch in retired or ch in unmapped:
+            status="retired" if ch in retired else "unresolved"
+            # Preserve address and model but hide historical floating placeholder
+            # in a review-only layout view. No automated cue may target them.
+            m.set("LayoutGroup",REVIEW_ONLY)
+        else:
+            points=design["bindings"][ch]["points"]
+            pixel_stats[ch]=(native_cane if " Candy Cane " in name else custom_model)(m,points)
+        manifest[ch]=dict(name=name,source_string_type=prior,
+            reconstructed_string_type=m.get("StringType"),status=status,
+            confidence=design["bindings"].get(ch,{}).get("confidence"),
+            bulbs_on_same_circuit=pixel_stats.get(ch))
+    assert inspect_footprint(models)==before
+    assert original_groups=={g.get('name'): dict(g.attrib) for g in root.find("modelGroups")}
+    assert all(m.get("StringType").startswith("Single Color ") for m in models)
+    target.parent.mkdir(parents=True,exist_ok=True)
+    root.find("settings").attrib.pop("backgroundImage",None)
+    for s in root.find("settings"):
+        if "back" in s.tag.lower(): s.set("value","")
+    add_native_scene(root,target,design)
+    tree.write(target,encoding="utf-8",xml_declaration=True)
+    if documents:
+        # Null transport is intentional: no real controller side effects or guessed
+        # LOR units. Absolute slot identity is the portable channel contract.
+        NET='<Networks computer="" GlobalFPPProxy=""><Controller Type="Null" Name="GP Heritage preview only" Active="xLights Only" Id="1" AutoSize="FALSE"><network NetworkType="NULL" ComPort="NotConnected" BaudRate="n/a" MaxChannels="256" /></Controller></Networks>'
+        (target.parent/'xlights_networks.xml').write_text('<?xml version="1.0" encoding="utf-8"?>\n'+NET+'\n')
+        for name, data in [
+          ("gp_geometry.json",design),
+          ("gp_channel_map.json",dict(source_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),channels=manifest)),
+          ("gp_camera_presets.json",design["cameras"])]:
+            (target.parent/name).write_text(json.dumps(data,indent=2)+"\n")
+    return manifest
+
 
 if __name__=="__main__":
     p=argparse.ArgumentParser()
-    p.add_argument("source");p.add_argument("target")
+    p.add_argument("source",type=Path);p.add_argument("target",type=Path)
     a=p.parse_args();export(a.source,a.target)
