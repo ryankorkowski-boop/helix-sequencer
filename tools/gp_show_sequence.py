@@ -74,6 +74,19 @@ def prepare(source_template, layout, destination, audio=None, diagnostic=None):
             for i in range(3):
                 cue(201,2350+i*200,2450+i*200)
                 cue(216,2350+i*200,2450+i*200)
+        elif diagnostic=="facade":
+            # Diagnostic only: show independently wired roof colors, wreath,
+            # and the scale contrast between the garage minis and lawn row.
+            for i, addresses in enumerate(((9,1,6),(71,176,26),(78,168,27))):
+                for ch in addresses:
+                    cue(ch,i*900,(i+1)*900)
+            for ch in (9,1,71,176,78,168,6):
+                cue(ch,2700,3000)
+            for m in xml.findall("models/model"):
+                if re.fullmatch(r"(?i)(?:(?:Line Tree|Garage Trees) White \d+|star \d+|sf\d+)",m.get("name")):
+                    cue(int(m.get("StartChannel")),0,3000)
+            for _,channels in GROUPS.values():
+                cue(channels[0],0,3000)
         elif diagnostic=="placement":
             for ch in range(1,225):
                 if ch not in UNAVAILABLE: cue(ch,0,3000)
@@ -145,5 +158,5 @@ def safe_sequence(source,layout,target,audio):
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("source_template");p.add_argument("layout")
     p.add_argument("destination");p.add_argument("--audio")
-    p.add_argument("--diagnostic",choices=["perimeter","mega-arches","candy","placement"])
+    p.add_argument("--diagnostic",choices=["perimeter","mega-arches","candy","placement","facade"])
     a=p.parse_args();prepare(a.source_template,a.layout,a.destination,a.audio,a.diagnostic)

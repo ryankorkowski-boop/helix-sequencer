@@ -1,0 +1,37 @@
+{
+  "frames": 2538,
+  "frame_ms": 50,
+  "stored_ranges_zero_based": [
+    [
+      0,
+      256
+    ]
+  ],
+  "live_addresses": 207,
+  "retired_and_unresolved_energized": [],
+  "min_active": 11,
+  "median_active": 19,
+  "max_active": 79,
+  "broad_simultaneous_rises": 0,
+  "piano_frames_active": 1831,
+  "piano_mirrored_active_pairs": 3162,
+  "piano_mirrored_activation_mismatches": 0,
+  "diagnostic": null,
+  "unchanged_arch_model_rows": 32,
+  "identical_decoded_cue_bytes": 649728,
+  "sha256_decoded_cues": "bd6f5d73339d0b48a87c6c18c4f2c7a59788977a791b90e1794c5804c6760ccf",
+  "channels_roofs": {
+    "upper_white_red_green": [
+      9,
+      71,
+      78
+    ],
+    "lower_white_red_green": [
+      1,
+      176,
+      168
+    ]
+  },
+  "ribbon_confirmed_section_count": 16,
+  "ribbon_wired_channel_addresses": null
+}

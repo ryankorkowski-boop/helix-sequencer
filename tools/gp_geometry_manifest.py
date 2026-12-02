@@ -15,9 +15,9 @@ from gp_perimeter_geometry import ARCHES, GROUPS, RETIRED, spiral, validate
 
 # x, depth, trunk height, trunk radius, two-turn crown radius, two-turn drop
 PERIMETER = {
-    "LEFT_TREE": [(-45,18,24,.48,4.9,3.4),(-50,29,21,.38,4.2,2.9),(-49,41,25,.49,4.8,3.1),(-48,58,23,.44,5.0,3.5)],
-    "BLVD_LEFT": [(-41,-5,23,.43,4.6,3.0),(-30,-5,25,.52,5.0,3.5)],
-    "BLVD_RIGHT": [(31,-5,21,.34,3.7,2.8),(43,-4,23,.44,4.1,2.9),(54,-4,22,.36,4.3,3.2)],
+    "LEFT_TREE": [(-53,18,24,.48,4.9,3.4),(-58,29,21,.38,4.2,2.9),(-57,41,25,.49,4.8,3.1),(-56,58,23,.44,5.0,3.5)],
+    "BLVD_LEFT": [(-52,-5,23,.43,4.6,3.0),(-31,-5,25,.52,5.0,3.5)],
+    "BLVD_RIGHT": [(25,-5,21,.34,3.7,2.8),(43,-4,23,.44,4.1,2.9),(59,-4,22,.36,4.3,3.2)],
     "RIGHT_LINDEN": [(48,24,23,.43,4.2,3.2),(53,39,25,.48,4.8,3.1),(54,54,22,.40,4.6,3.0)],
 }
 
@@ -27,6 +27,43 @@ ARCH_PLACEMENT = [(-58,25,10.8,5.1,.14),(-45,23,10.6,5.1,.08),(-32,22,10.6,5.2,.
 MEGA = (29,45,23,6.3) # x, z, height, radius
 GARAGE = (-33,-3,34,51,9.4,13.5) # left, right, facade, back, eave, ridge
 HOUSE = (-13,19,39,60,19.2,25.7)
+# Projection wreath and screen at the garage/main roof break, ahead of both façades.
+WREATH_CENTER = (GARAGE[1]-1.0, 9.5, GARAGE[2]-2.0)
+STAR_CABLE_LEFT = (-53.0, 22.7, 18.0)
+STAR_CABLE_ROOF = (2.4, 25.6, 38.8)
+STAR_CABLE_SAG = 3.15
+
+
+def star_cable(t):
+    a,b=STAR_CABLE_LEFT,STAR_CABLE_ROOF
+    return (a[0]+(b[0]-a[0])*t,
+            a[1]+(b[1]-a[1])*t-4*STAR_CABLE_SAG*t*(1-t),
+            a[2]+(b[2]-a[2])*t)
+
+
+def roof_snowflake_centers():
+    # Reconstruct the two staggered rows of small flakes without replacing the
+    # separate oversized snowflakes on the garage and upper fixtures.
+    centers=[]
+    for row in (0,1):
+        for col in range(7):
+            x=1.25+2.53*col+row*.42
+            roof_y=HOUSE[4]+(HOUSE[5]-HOUSE[4])*(1-(x-3)/16) if x>=3 else HOUSE[5]
+            centers.append((x, roof_y+1.0+row*1.85, 38.27-row*.20))
+    return centers
+
+
+# Visible proportions from the late Nutrocker frames: smaller repeated cones
+# along the right frontage; tighter, slightly taller group at the garage.
+LINE_MINIS = [(16.8,12.7,2.6,1.05),(20.0,12.3,2.5,1.0),(23.1,12.2,2.65,1.03),
+              (26.4,12.2,2.48,1.0),(29.7,12.3,2.55,1.0),(33.0,12.5,2.7,1.08),
+              (36.3,12.7,2.55,1.04),(39.5,13.0,2.50,.99),(42.8,13.5,2.60,1.03)]
+GARAGE_MINIS = [(-13.4,29.2,3.4,1.13),(-16.8,29.0,3.25,1.10),
+                (-20.1,28.5,3.45,1.16),(-23.6,28.2,3.28,1.13)]
+RIBBON_TREE = dict(center=[5.5,0,12.7],height=6.3,radius=2.15,
+                   section_count=16,channel_addresses=None,
+                   confidence="16 circuits and front yard owner confirmed; shape and exact footing provisional")
+
 
 
 def path(*vertices, step=.42):
@@ -126,6 +163,13 @@ def build(source=None):
     root=ET.parse(source).getroot()
     models=root.findall('./models/model')
     trees=[]; bindings={}
+    # The original plan includes the sag and physical left-to-right order;
+    # numerical names alone would swap Star 5 and Star 6.
+    cable_rows=sorted((m for m in models if re.fullmatch(r"(?i)star \d+",m.get("name"))),
+                      key=lambda m: float(m.get("WorldPosX")))
+    assert len(cable_rows)==15
+    cable_stars={m.get("name"):star_cable((i+1)/16) for i,m in enumerate(cable_rows)}
+    small_flakes=roof_snowflake_centers()
     def place(channels, points, family, confidence="reference proportions; dimensions inferred"):
         for channel in channels:
             if channel in bindings:
@@ -147,17 +191,21 @@ def build(source=None):
         for section,channel in zip((1,2,3,4,6,7,8,9),channels,strict=True):
             place([channel],arch(n-1,section),f"Arch {n}","layout section order verified; street alignment estimated")
 
-    roof_top, top_eave=building_lines(HOUSE)
-    roof_low, low_eave=building_lines(GARAGE)
-    place([9,71,78],roof_top,"Upper hip/gable roof")
-    place([1,168,176],roof_low,"Lower garage roof")
+    # The original White/Red/Green circuits already exist on both roofs.
+    # Use separate adjacent strings so one color cannot visually hide the others.
+    for roof, name, channels in [(HOUSE,"Upper roof",(9,71,78)),
+                                  (GARAGE,"Lower garage roof",(1,176,168))]:
+        rake, eave=building_lines(roof)
+        for ch,color,dy in zip(channels,("White","Red","Green"),(.23,0,-.27),strict=True):
+            runs=[(x,y+dy,z-.34) for x,y,z in rake+eave]
+            place([ch],runs,name+" "+color,"original AC roof circuit verified; mounting offsets estimated")
     place([172,173,174],path((3,13.9,38.99),(19,13.9,38.99),(19,13.9,59)),"Office eaves")
     for ch,vertices in [(65,[(-33,9.2,33.7),(-3,9.2,33.7)]),(73,[(-13,18.9,38.7),(19,18.9,38.7),(19,18.9,60)])]:
         points=path(*vertices,step=.6)
         place([ch],points+[(x,y-.14-(i%3)*.15,z) for i,(x,y,z) in enumerate(points)],"Icicles")
     wreath=[]
-    for rr in (5.02,5.52,6.06): wreath+=circle(14,7.1,36,rr,n=116)
-    place([6,26,27],wreath,"Main projection wreath","position and proportions inferred; ten-foot aperture owner confirmed")
+    for rr in (5.02,5.52,6.06): wreath+=circle(*WREATH_CENTER,rr,n=116)
+    place([6,26,27],wreath,"Main projection wreath","roof transition and ten-foot aperture owner confirmed; height and setback estimated")
     place([46,47,48],circle(-27,8.1,33.6,1.32,n=44),"Side-door wreath")
     place([8],snowflake(-18,10.8,33.6,1.65),"Garage snowflake")
     place([16],snowflake(3,19,38.7,2.25),"Roof snowflake")
@@ -189,18 +237,19 @@ def build(source=None):
             place([c],pts,"Mega tree sector","back-right supported by visual reference, handedness is provisional")
         elif m:=mini_re.fullmatch(n):
             kind,color,idx=m.groups(); idx=int(idx)-1
-            if kind=="Line Tree": xx,zz,h0,r0=1.5+idx*4.35,24.4+idx*.57,3.35,1.19
-            else: xx,zz,h0,r0=-7.5-idx*5.3,28.3-idx*.6,3.8,1.34
-            place([c],mini(xx,zz,h0,r0,colorphase[color]),kind)
+            xx,zz,h0,r0=(LINE_MINIS if kind=="Line Tree" else GARAGE_MINIS)[idx]
+            place([c],mini(xx,zz,h0,r0,colorphase[color]),kind,"reference silhouette/grouping, exact footing estimated")
         elif m:=cane_re.fullmatch(n):
             bank,idx=m.groups(); idx=int(idx)-1; xx,zz=(NORTH_CANES if bank=="North" else SOUTH_CANES)[idx]
             place([c],cane(xx,zz,+1 if bank=="North" else -1),f"{bank} candy cane")
         elif re.fullmatch(r'(?i)star \d+',n):
-            idx=int(n.split()[-1])-1; xx=-42+idx*5.25
-            place([c],star(xx,15.0+3.2*(idx/14)**2,34.8+idx*.32,1.0),"Star field")
+            xx,yy,zz=cable_stars[n]
+            place([c],star(xx,yy-.63,zz,.63),"Suspended roof-to-left-yard stars",
+                  "cable owner confirmed; sag and anchors inferred, source physical order retained")
         elif re.fullmatch(r'sf\d+',n):
-            idx=int(n[2:])-1; xx=3+(idx%7)*2.1; yy=14.1+(idx//7)*3.0
-            place([c],snowflake(xx,yy,38.5,.64),"House snowflake field")
+            idx=int(n[2:])-1
+            place([c],snowflake(*small_flakes[idx],.61),"Snowflakes above roof right of wreath",
+                  "owner-confirmed zone; grouping from source layout and footage; exact attachment points inferred")
         elif 'merry' in n.lower():
             place([c],letter(int(n.split()[-1])),"Merry Christmas")
         elif 'flood' in n.lower():
@@ -215,7 +264,11 @@ def build(source=None):
         trees=trees, arches=ARCHES, retired=RETIRED, unknown=list(range(225,257)),
         mega=dict(center=[x,0,z],height=h,radius=r), bindings=bindings,
         landscape=dict(house=HOUSE,garage=GARAGE, ground=[-64,64,-10,68],
-                       street=[-72,73,-18,-10], projection_center=[14,7.1,36.3], projection_width=10),
+                       street=[-72,73,-18,-10], projection_center=[WREATH_CENTER[0],WREATH_CENTER[1],WREATH_CENTER[2]+.22], projection_width=10),
+        ribbon_tree=RIBBON_TREE,
+        star_cable=[star_cable(i/60) for i in range(61)],
+        star_cable_order=list(cable_stars),
+        roof_snowflakes=small_flakes,
         cameras={"street":{"eye":[-8,8,-125],"target":[0,11,26]},
                  "elevated":{"eye":[96,63,-101],"target":[0,10,24]},
                  "overhead":{"eye":[0,147,27],"target":[0,0,27]},

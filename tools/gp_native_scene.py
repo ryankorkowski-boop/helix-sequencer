@@ -1,5 +1,6 @@
 """Unpowered native xLights scenery and 3D camera presets for the GP show."""
 from pathlib import Path
+from math import cos, sin, tau
 import xml.etree.ElementTree as ET
 
 # All geometry is original, muted and inferred from visible proportions.
@@ -8,6 +9,7 @@ MATERIALS={
     "driveway":(.068,.070,.076),"house":(.092,.11,.128),"garage":(.10,.12,.132),
     "roof":(.045,.054,.071),"frame":(.12,.14,.18),"window":(.033,.036,.054),
     "door":(.06,.064,.08),"projection":(.070,.076,.091),"wood":(.085,.059,.044),
+    "ribbon_face":(.33,.40,.48),"ribbon_edge":(.20,.25,.32),"support_cable":(.21,.24,.27),
 }
 
 VIEWS={
@@ -65,6 +67,29 @@ def add_native_scene(root,target,design,*,view="street"):
     cx,cy,cz=design["landscape"]["projection_center"]
     ww=design["landscape"]["projection_width"]
     wall("projection",cz,cx-ww/2,cx+ww/2,cy-3.0,cy+3.0)
+    obj.append("g unpowered_roof_to_left_star_cable")
+    for a,b in zip(design["star_cable"],design["star_cable"][1:]):
+        surface("support_cable",a,b,(b[0],b[1]-.075,b[2]),(a[0],a[1]-.075,a[2]))
+    # Preview-only ribbon tree. 16 visible sections are owner-confirmed as a
+    # count, not as an electrical order. Never add a controller-model row.
+    ribbon=design["ribbon_tree"]
+    assert ribbon["section_count"]==16 and ribbon["channel_addresses"] is None
+    rx,ry,rz=ribbon["center"]
+    h,r=ribbon["height"],ribbon["radius"]
+    def ribbon_point(t,angle):
+        radius=max(.13,r*(1-t))
+        return rx+radius*cos(angle),ry+.12+h*t,rz+radius*sin(angle)
+    for tier in range(4):
+        for sector in range(4):
+            obj.append(f"g ribbon_preview_section_{1+tier*4+sector:02d}")
+            for i in range(7):
+                angle0=tau*(sector/4+(.035+i*.133)/4+tier*.048)
+                angle1=angle0+tau*.133/4
+                t0=tier*.245+.028+i*.020
+                t1=t0+.057
+                surface("ribbon_face" if sector%2==0 else "ribbon_edge",
+                        ribbon_point(t0,angle0),ribbon_point(t0,angle1),
+                        ribbon_point(t1,angle1),ribbon_point(t1,angle0))
     obj_path=folder/"gp_property.obj"
     obj_path.write_text("\n".join(obj)+"\n")
     (folder/"gp_property.mtl").write_text("".join(f"newmtl {mat}\nKa {c[0]} {c[1]} {c[2]}\nKd {c[0]} {c[1]} {c[2]}\nKs 0 0 0\nillum 1\n" for mat,c in MATERIALS.items()))

@@ -75,7 +75,7 @@ def test_arch_order_and_diagnostics_never_target_retired_or_unknown(show,tmp_pat
     for i,channels in enumerate(ARCHES,1):
         assert channels==tuple(by_name[f"Arch {i} Sec {s}"] for s in (1,2,3,4,6,7,8,9))
         assert by_name[f"Arch {i} Sec 5"]==RETIRED[i-1]
-    for diag in ("perimeter","mega-arches","candy","placement"):
+    for diag in ("perimeter","mega-arches","candy","placement","facade"):
         xsq=tmp_path/f"{diag}.xsq"
         prepare(ROOT/"template.xsq",show,xsq,diagnostic=diag)
         root=ET.parse(xsq).getroot()
@@ -111,3 +111,43 @@ def test_deterministic(show,tmp_path):
     assert show.read_bytes()==second.read_bytes()
     with pytest.raises(ValueError):
         export(show,show)
+
+def test_facade_geometry_and_unassigned_ribbon(show):
+    from gp_geometry_manifest import HOUSE, GARAGE, WREATH_CENTER, LINE_MINIS, GARAGE_MINIS
+    design=build()
+    layout=ET.parse(show).getroot()
+    rows={int(m.get("StartChannel")):m for m in models(layout)}
+    assert [rows[c].get("StringType") for c in (9,71,78,1,176,168)] == [
+        f"Single Color {color}" for color in ("White","Red","Green")*2]
+    for channels in ((9,71,78),(1,176,168)):
+        assert len({rows[c].get("WorldPosY") for c in channels})==3
+        assert all(len(design["bindings"][c]["points"])>100 for c in channels)
+    screen=design["landscape"]["projection_center"]
+    assert screen[0]==WREATH_CENTER[0] and screen[1]==WREATH_CENTER[1]
+    assert abs(screen[0]-GARAGE[1])<=1 and screen[2]<min(GARAGE[2],HOUSE[2])
+    assert design["landscape"]["projection_width"]==10
+    assert len(LINE_MINIS)==9 and len(GARAGE_MINIS)==4
+    assert max(p[2] for p in LINE_MINIS)<min(p[2] for p in GARAGE_MINIS)
+    assert all(t["center"][0]<=-53 for t in design["trees"] if t["group"]=="LEFT_TREE")
+    for group in ("BLVD_LEFT","BLVD_RIGHT"):
+        xs=sorted(t["center"][0] for t in design["trees"] if t["group"]==group)
+        assert all(b-a>=16 for a,b in zip(xs,xs[1:]))
+    assert design["ribbon_tree"]["section_count"]==16
+    assert design["ribbon_tree"]["channel_addresses"] is None
+    obj=(show.parent/"gp_property.obj").read_text()
+    assert sum(line.startswith("g ribbon_preview_section_") for line in obj.splitlines())==16
+    assert not any("ribbon" in m.get("name").lower() for m in rows.values())
+
+def test_suspended_star_cable_and_right_roof_flakes(show):
+    from gp_geometry_manifest import GARAGE, HOUSE, WREATH_CENTER
+    design=build()
+    cable=design["star_cable"]
+    assert cable[0][0]<GARAGE[0] and cable[-1][0]>WREATH_CENTER[0]
+    assert cable[len(cable)//2][1] < min(cable[0][1],cable[-1][1])
+    assert len(design["star_cable_order"])==15
+    order=design["star_cable_order"]
+    assert order.index("Star 6") < order.index("Star 5")
+    assert all(WREATH_CENTER[0]<x<=HOUSE[1] and y>HOUSE[4] and z<HOUSE[2]
+               for x,y,z in design["roof_snowflakes"])
+    assert len(design["roof_snowflakes"])==14
+    assert "g unpowered_roof_to_left_star_cable" in (show.parent/"gp_property.obj").read_text()
