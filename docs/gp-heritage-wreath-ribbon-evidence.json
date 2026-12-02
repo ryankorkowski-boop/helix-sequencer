@@ -1,0 +1,58 @@
+{
+  "frames": 2538,
+  "frame_ms": 50,
+  "stored_ranges_zero_based": [
+    [
+      0,
+      272
+    ]
+  ],
+  "live_addresses": 220,
+  "retired_and_unresolved_energized": [],
+  "min_active": 8,
+  "median_active": 23,
+  "max_active": 97,
+  "broad_simultaneous_rises": 0,
+  "piano_frames_active": 1831,
+  "piano_mirrored_active_pairs": 3162,
+  "piano_mirrored_activation_mismatches": 0,
+  "diagnostic": null,
+  "wreath_slot_seconds_before": [
+    126.9,
+    15.65,
+    4.7
+  ],
+  "wreath_slot_seconds_after": [
+    3.3,
+    36.45,
+    25.2
+  ],
+  "ribbon_at_least_eight_sec_before": 0.0,
+  "ribbon_at_least_eight_sec_after": 44.75,
+  "ribbon_all_sixteen_sec_after": 21.45,
+  "cane_channel_bytes_match": true,
+  "arch_3_adjacent_after": [
+    90,
+    86,
+    86,
+    71
+  ],
+  "facade_check": {
+    "match": true,
+    "checked_cues": 126
+  },
+  "look_at": {
+    "red_wreath": [
+      100.65,
+      120.95
+    ],
+    "green_wreath": [
+      100.9,
+      120.05
+    ],
+    "visible_ribbon": [
+      101.65,
+      120.95
+    ]
+  }
+}

@@ -175,3 +175,14 @@ def test_optional_ribbon_adds_only_new_review_addresses(show,tmp_path):
     assert all(manifest[c]["status"]=="preview_addition" for c in RIBBON_CHANNELS)
     network=(layout.parent/"xlights_networks.xml").read_text()
     assert 'Active="xLights Only"' in network and 'MaxChannels="272"' in network
+
+
+def test_cane_slim_hook_has_downturned_tip():
+    from gp_geometry_manifest import cane, NORTH_CANES, SOUTH_CANES
+    for bank in (NORTH_CANES,SOUTH_CANES):
+        for x,z in bank:
+            pts=cane(x,z,1)
+            assert max(p[0] for p in pts)-x<.75
+            assert pts[-1][1]<max(p[1] for p in pts)-.5
+            assert pts[-1][0]>x+.65
+        assert all(abs(a[1]-b[1])>1.9 for a,b in zip(bank,bank[1:]))

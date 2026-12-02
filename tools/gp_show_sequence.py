@@ -134,8 +134,8 @@ def safe_sequence(source,layout,target,audio,*,heritage_roof_colors=False):
         # piano keys hide real note identity; reserved addresses also fail closed.
         return (bool(footprint) and footprint<=permitted and len(footprint)<48
                 and not any(" Candy Cane " in n for n in footprint))
-    # Native AC conversion makes the built-in white roof bed a solid ON.
-    bed_addresses=BED_ADDRESSES-({1,9} if heritage_roof_colors else set())
+    # Native AC conversion makes the white roof and wreath beds a solid ON.
+    bed_addresses=BED_ADDRESSES-({1,6,9} if heritage_roof_colors else set())
     bed_names={names[c] for c in bed_addresses}; retained_bed=0
     rejected={}; counts={}; routes={}; background=0
     layers=r.find("ElementEffects")

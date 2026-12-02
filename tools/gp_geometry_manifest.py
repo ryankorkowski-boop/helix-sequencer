@@ -60,7 +60,7 @@ LINE_MINIS = [(16.8,12.7,2.6,1.05),(20.0,12.3,2.5,1.0),(23.1,12.2,2.65,1.03),
               (36.3,12.7,2.55,1.04),(39.5,13.0,2.50,.99),(42.8,13.5,2.60,1.03)]
 GARAGE_MINIS = [(-13.4,29.2,3.4,1.13),(-16.8,29.0,3.25,1.10),
                 (-20.1,28.5,3.45,1.16),(-23.6,28.2,3.28,1.13)]
-RIBBON_TREE = dict(center=[-45.8,0,5.2],height=7.4,radius=2.65,
+RIBBON_TREE = dict(center=[-45.8,0,5.2],height=8.7,radius=3.0,
                    section_count=16,channel_addresses=None,
                    confidence="16 circuits and left front yard owner confirmed; shape and exact footing provisional")
 
@@ -96,8 +96,15 @@ def snowflake(x,y,z,r):
 
 
 def cane(x,z,direction):
-    r=.57; h=2.3; stem=path((x,0,z),(x,h,z),step=.23)
-    return stem+[(x+direction*r*(1-cos(pi*i/12)),h+r*sin(pi*i/12),z) for i in range(1,13)]
+    # A long, straight stem with a tight rounded hook and a visible downturn.
+    # The archive diagram used vertical line symbols, not scaled cane drawings.
+    r=.36; h=2.19
+    face=lambda t: (x+direction*t*.978, z+t*.209)
+    ax,az=face(2*r)
+    stem=path((x,.05,z),(x,h,z),step=.098)
+    hook=[(face(t)[0],h+r*sin(pi*i/16),face(t)[1])
+          for i in range(1,17) for t in [r*(1-cos(pi*i/16))]]
+    return stem+hook+path((ax,h-.063,az),(ax,h-.32,az),step=.085)
 
 
 def mini(x,z,h,r,offset):
@@ -134,9 +141,11 @@ def light_string_column(x,z,h=7):
 # Two original 16-circuit banks along the edges of the actual garage driveway.
 # Preserve the electrical order and reflect the matching note across the lane.
 DRIVEWAY_EDGE = (-30,-12)
-CANE_DEPTHS = tuple(4.0+i*1.48 for i in range(16))
-NORTH_CANES = [(-28.55,z) for z in CANE_DEPTHS]
-SOUTH_CANES = [(-13.35,z) for z in reversed(CANE_DEPTHS)]
+CANE_DEPTHS = tuple(1.9+i*1.93 for i in range(16))
+def apron(z):
+    return .52 * max(0., (11.-z)/9.1)**2
+NORTH_CANES = [(-28.65-apron(z),z) for z in CANE_DEPTHS]
+SOUTH_CANES = [(-13.15+apron(z),z) for z in reversed(CANE_DEPTHS)]
 
 # Original character identities are encoded by their names; keep recognizable outlines.
 GLYPH={
@@ -247,8 +256,8 @@ def build(source=None):
             place([c],mini(xx,zz,h0,r0,colorphase[color]),kind,"reference silhouette/grouping, exact footing estimated")
         elif m:=cane_re.fullmatch(n):
             bank,idx=m.groups(); idx=int(idx)-1; xx,zz=(NORTH_CANES if bank=="North" else SOUTH_CANES)[idx]
-            place([c],cane(xx,zz,+1 if bank=="North" else -1),f"{bank} candy cane",
-                  "driveway owner confirmed; footing spacing estimated")
+            place([c],cane(xx,zz,+1),f"{bank} candy cane",
+                  "driveway owner confirmed; slimmer front-facing hooks, footing spacing and hook direction inferred")
         elif re.fullmatch(r'(?i)star \d+',n):
             xx,yy,zz=cable_stars[n]
             place([c],star(xx,yy-.63,zz,.63),"Suspended roof-to-left-yard stars",

@@ -68,7 +68,7 @@ def native_cane(model, points):
     origin=points[0]
     for key in SHAPE_FIELDS:
         model.attrib.pop(key,None)
-    model.attrib.update(DisplayAs="Poly Line",parm1="1",parm2="30",parm3="1",
+    model.attrib.update(DisplayAs="Poly Line",parm1="1",parm2="25",parm3="1",
         WorldPosX=number(X_ORIGIN+origin[0]*WORLD_PER_FOOT),
         WorldPosY=number(Y_ORIGIN+origin[1]*WORLD_PER_FOOT),
         WorldPosZ=number(-origin[2]*WORLD_PER_FOOT),
@@ -76,8 +76,8 @@ def native_cane(model, points):
         RotateX="0.0000",RotateY="0.0000",RotateZ="0.0000",
         NumPoints=str(len(points)),PointData=",".join(number((p[i]-origin[i])*WORLD_PER_FOOT*(1 if i<2 else -1))
             for p in points for i in range(3)),
-        PixelSize="2",CustomColor="#FFFFFF",LayoutGroup="Default",versionNumber="7")
-    return 30
+        PixelSize="1",CustomColor="#FFFFFF",LayoutGroup="Default",versionNumber="7")
+    return 25
 
 
 def eligibility_layout(layout, target, reserved):
@@ -170,7 +170,7 @@ def export(source,target, *, documents=True, preview_ribbon=False):
             m=ET.SubElement(root.find("models"),"model",name=name,StartChannel=str(channel),
                             StringType="Single Color Intensity",CustomColor="#62BDFF",Antialias="1")
             bulbs=custom_model(m,points)
-            m.set("PixelSize","3")
+            m.set("PixelSize","4")
             models.append(m)
             manifest[channel]=dict(name=name,status="preview_addition",
                                    reconstructed_string_type=m.get("StringType"),

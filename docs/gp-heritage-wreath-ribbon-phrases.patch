@@ -1,0 +1,87 @@
+--- a/core/effect_engine.py
++++ b/core/effect_engine.py
+@@ -10036,6 +10036,7 @@
+     heritage_arch_handoffs: bool = False,
+     heritage_roofs: tuple[tuple[str,str,str], ...] = (),
+     heritage_ribbon: tuple[str, ...] = (),
++    heritage_wreath: tuple[str, ...] = (),
+ ) -> tuple[list[tuple[str, int, int]], int]:
+     """
+     Lightweight "Lua-style" macro layer for common xLights script patterns:
+@@ -10135,20 +10136,41 @@
+     if len(heritage_ribbon) == 16:
+         for i, start in enumerate(bar_ms):
+             part = next((p for p in parts if p.start_ms <= start < p.end_ms), None)
+-            if part is None or part.label not in {"PRECHORUS","CHORUS","BRIDGE"} or i%2 or in_blackout(start):
++            if part is None or part.label not in {"PRECHORUS","CHORUS","BRIDGE"} or in_blackout(start):
+                 continue
+-            stop=min(part.end_ms,start+1460)
+-            if stop-start<1220:
++            stop=min(part.end_ms,start+1480)
++            if stop-start<1320:
+                 continue
+-            ribbon_pool=SequentialPool(name="gp_ribbon",category="line",models=list(heritage_ribbon))
+-            def ribbon_placement(nm, st, en, label):
+-                nonlocal placed
+-                if not in_blackout(st):
+-                    placed += int(bool(add_model(nm,st,en,label,eff="On",stem="other")))
+-            add_sweep(ribbon_placement,ribbon_pool,start,stop,"lua_transition_ribbon_build",
+-                      hit_ms=360,reverse=bool((i//2)%2),overlap_ms=270)
++            order=heritage_ribbon if (i//2)%2==0 else heritage_ribbon[::-1]
++            # Four adjacent 4-section groups reveal the cone; short full-tree
++            # holds close builds rather than leaving a solitary blue spark.
++            push=(i%2==0 and part.label in {"PRECHORUS","CHORUS"})
++            for j,nm in enumerate(order):
++                st=start+(j//4)*155
++                en=stop if push else min(stop,st+920)
++                if en>st and not in_blackout(st):
++                    placed += int(bool(add_model(nm,st,en,"lua_transition_ribbon_build",eff="On",stem="other")))
+             transition_track.append(("heritage:ribbon",start,stop))
+ 
++    if len(heritage_wreath)==3:
++        prior_label=None
++        color_index=0
++        for i,start in enumerate(bar_ms):
++            part=next((p for p in parts if p.start_ms<=start<p.end_ms), None)
++            if part is None or in_blackout(start):
++                continue
++            arrives=part.label!=prior_label
++            prior_label=part.label
++            if part.label not in {"VERSE","PRECHORUS","CHORUS","BRIDGE"} or (i%2 and not arrives):
++                continue
++            color=0 if arrives and part.label=="CHORUS" else 1+color_index%2
++            stop=min(part.end_ms,start+(620 if color==0 else 1240))
++            if stop-start>=350:
++                placed += int(bool(add_model(heritage_wreath[color],start,stop,
++                                             "lua_transition_wreath_build",eff="On",stem="other")))
++                transition_track.append(("heritage:wreath",start,stop))
++                color_index+=1
++
+     if heritage_roofs:
+         # Each tuple is white, red, green. Use the existing section and bar
+         # boundaries instead of a static white bed on this AC property.
+@@ -11270,7 +11292,7 @@
+         parsed_model = parsed_layout.model_for(nm) if parsed_layout is not None else None
+         # These explicit, AC-safe paths use sustained On. A palette-based
+         # effect substitution to Shimmer breaks the contiguous moving wave.
+-        if label in {"lua_transition_arch_build_handoff", "lua_transition_ribbon_build"}:
++        if label in {"lua_transition_arch_build_handoff", "lua_transition_ribbon_build", "lua_transition_wreath_build"}:
+             runtime_effect = "On"
+             template_to_use = xsq.on_tpl
+         elif hardkor_mode:
+@@ -12438,6 +12460,7 @@
+             if all(model in placeable_models for bank in roof_banks for model in bank):
+                 heritage_roofs = roof_banks
+         ribbon_banks = tuple(f"GP Ribbon Section {i:02d}" for i in range(1,17))
++        wreath_bank = ("wreath 1 2 white", "wreath1 2 red", "wreath1 2 green")
+         lua_spans, lua_count = apply_lua_style_macros(
+             style=style,
+             pools=pools,
+@@ -12451,6 +12474,7 @@
+                                     and os.environ.get("HELIX_GP_ARCH_HANDOFFS") == "1"),
+             heritage_roofs=heritage_roofs,
+             heritage_ribbon=ribbon_banks if heritage_roofs and all(n in placeable_models for n in ribbon_banks) else (),
++            heritage_wreath=wreath_bank if heritage_roofs and all(n in placeable_models for n in wreath_bank) else (),
+         )
+         if lua_spans:
+             lua_track.extend(lua_spans)
