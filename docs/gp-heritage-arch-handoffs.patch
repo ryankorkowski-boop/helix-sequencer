@@ -1,0 +1,130 @@
+diff --git a/core/effect_engine.py b/core/effect_engine.py
+index ba997fd..c2dc748 100644
+--- a/core/effect_engine.py
++++ b/core/effect_engine.py
+@@ -10033,6 +10033,7 @@ def apply_lua_style_macros(
+     add_model,
+     in_blackout,
+     log_fn,
++    heritage_arch_handoffs: bool = False,
+ ) -> tuple[list[tuple[str, int, int]], int]:
+     """
+     Lightweight "Lua-style" macro layer for common xLights script patterns:
+@@ -10087,7 +10088,48 @@ def apply_lua_style_macros(
+             placed += 1
+         transition_track.append((f"sparkle_{part.lower()}", bar_start, bar_start + max(90, base.scaled_dur(210))))
+ 
+-    if transition_track:
++    if heritage_arch_handoffs:
++        # Match ordered legacy AC segment banks, not xLights "Arches" models
++        # (the original North/South candy-cane keys are that model type).
++        arches = [
++            pool for pool in transition_pools
++            if pool.category == "arch" and re.fullmatch(r"arch_[1-4]", pool.name)
++            and [name.lower() for name in pool.models] == [
++                f"arch {pool.name[-1]} sec {section}" for section in (1, 2, 3, 4, 6, 7, 8, 9)
++            ]
++        ]
++        if len(arches) == 4:
++            arches.sort(key=lambda pool: pool.name)
++            cursor = 0
++            prior_end = -1
++            for bar_idx, start in enumerate(bar_ms):
++                part = next((part for part in parts if part.start_ms <= start < part.end_ms), None)
++                if (part is None or part.label not in {"PRECHORUS", "CHORUS", "BRIDGE"}
++                        or bar_idx % 2 or start < prior_end or in_blackout(start)):
++                    continue
++                end = min(part.end_ms, start + 800)
++                if end - start < 800:
++                    continue
++                # Progress across the yard and then hand back the other way.
++                phase = cursor % (2 * len(arches))
++                index = phase if phase < len(arches) else 2 * len(arches) - 1 - phase
++                pool = arches[index]
++                placed_before = placed
++
++                def place_arch_section(name, st, en, label):
++                    nonlocal placed
++                    if not in_blackout(st):
++                        placed += int(bool(add_model(name, st, en, label, eff="On", stem="other")))
++
++                add_sweep(
++                    place_arch_section, pool, start, end, "lua_transition_arch_handoff",
++                    hit_ms=140, reverse=phase >= len(arches),
++                )
++                if placed > placed_before:
++                    transition_track.append((f"heritage:{pool.name}", start, end))
++                    cursor += 1
++                    prior_end = end
++
+         log_fn(f"Lua-style macros placed: {len(transition_track)} scenes")
+     return transition_track, placed
+ 
+@@ -12344,6 +12386,8 @@ def run_variant(
+             add_model=add_model,
+             in_blackout=in_blackout,
+             log_fn=log,
++            heritage_arch_handoffs=(tuning.piano_prop_mode == "heritage"
++                                    and os.environ.get("HELIX_GP_ARCH_HANDOFFS") == "1"),
+         )
+         if lua_spans:
+             lua_track.extend(lua_spans)
+@@ -13069,7 +13113,6 @@ def run_variant(
+     except Exception as exc:
+         log(f"Musical bed skipped: {exc!r}")
+     try:
+-        import os
+         from core.vivid_style import apply_vivid_style
+         if os.environ.get("HELIX_VIVID", "1") != "0":
+             song_sections = None
+diff --git a/tests/test_gp_arch_handoffs.py b/tests/test_gp_arch_handoffs.py
+new file mode 100644
+index 0000000..80298da
+--- /dev/null
++++ b/tests/test_gp_arch_handoffs.py
+@@ -0,0 +1,45 @@
++from types import SimpleNamespace
++
++from core.effect_engine import SequentialPool, apply_lua_style_macros
++
++
++def cases(*, enabled=True, incomplete=False):
++    order = (1, 2, 3, 4, 6, 7, 8, 9)
++    pools = [
++        SequentialPool(name=f"arch_{i}", category="arch",
++                       models=[f"Arch {i} Sec {j}" for j in
++                               (order[:-1] if incomplete and i == 4 else order)])
++        for i in range(1, 5)
++    ]
++    pools.append(SequentialPool(name="arch_spatial", category="arch",
++                                models=["North Candy Cane 1", "South Candy Cane 1"]))
++    parts = [
++        SimpleNamespace(label="VERSE", start_ms=0, end_ms=2000),
++        SimpleNamespace(label="CHORUS", start_ms=2000, end_ms=12000),
++    ]
++    placed = []
++    def add(name, start, end, label, **kwargs):
++        if label == "lua_transition_arch_handoff":
++            placed.append((name, start, end, kwargs))
++        return True
++    apply_lua_style_macros(style=SimpleNamespace(sweep_hit_ms=120),
++                          pools=pools, parts=parts, bar_ms=list(range(0,12000,1000)),
++                          pool_state={}, add_model=add,
++                          in_blackout=lambda t: 4000 <= t < 4800, log_fn=lambda msg: None,
++                          heritage_arch_handoffs=enabled)
++    return placed
++
++
++def test_handoff_uses_exact_order_and_distinct_banks():
++    placed = cases()
++    assert len(placed) == 32
++    assert [row[0] for row in placed[::8]] == [f"Arch {i} Sec 1" for i in range(1, 5)]
++    assert placed[7][0] == "Arch 1 Sec 9"
++    assert all("Sec 5" not in n and ms >= 2000 and not 4000 <= ms < 4800
++               and kw["eff"] == "On" for n, ms, _, kw in placed)
++    assert placed == cases()
++
++
++def test_handoff_requires_opt_in_and_all_four_original_banks():
++    assert not cases(enabled=False)
++    assert not cases(incomplete=True)

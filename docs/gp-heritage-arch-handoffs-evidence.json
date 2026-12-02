@@ -1,0 +1,74 @@
+{
+  "full": {
+    "before_arch_frames": [
+      145,
+      48,
+      43,
+      49
+    ],
+    "after_arch_frames": [
+      183,
+      87,
+      79,
+      80
+    ],
+    "after_segments_above_24": [
+      8,
+      8,
+      8,
+      8
+    ],
+    "before_median_arch_intensity": 0.0,
+    "after_median_arch_intensity": 0.0,
+    "changed_piano_activations": 0,
+    "changed_piano_brightness": 0,
+    "changed_non_arch_samples": 0,
+    "max_yard_active": 79
+  },
+  "excerpt_94_to_124": {
+    "before_arch_frames": [
+      22,
+      14,
+      14,
+      28
+    ],
+    "after_arch_frames": [
+      35,
+      29,
+      27,
+      44
+    ],
+    "after_segments_above_24": [
+      8,
+      8,
+      8,
+      8
+    ],
+    "before_median_arch_intensity": 0.0,
+    "after_median_arch_intensity": 0.0,
+    "changed_piano_activations": 0,
+    "changed_piano_brightness": 0,
+    "changed_non_arch_samples": 0,
+    "max_yard_active": 79
+  },
+  "after_full_audit": {
+    "frames": 2538,
+    "frame_ms": 50,
+    "stored_ranges_zero_based": [
+      [
+        0,
+        256
+      ]
+    ],
+    "live_addresses": 207,
+    "retired_and_unresolved_energized": [],
+    "min_active": 11,
+    "median_active": 19,
+    "max_active": 79,
+    "broad_simultaneous_rises": 0,
+    "piano_frames_active": 1831,
+    "piano_mirrored_active_pairs": 3162,
+    "piano_mirrored_activation_mismatches": 0,
+    "diagnostic": null
+  }
+}
