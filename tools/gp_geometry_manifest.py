@@ -203,9 +203,12 @@ def build(source=None):
     for ch,vertices in [(65,[(-33,9.2,33.7),(-3,9.2,33.7)]),(73,[(-13,18.9,38.7),(19,18.9,38.7),(19,18.9,60)])]:
         points=path(*vertices,step=.6)
         place([ch],points+[(x,y-.14-(i%3)*.15,z) for i,(x,y,z) in enumerate(points)],"Icicles")
-    wreath=[]
-    for rr in (5.02,5.52,6.06): wreath+=circle(*WREATH_CENTER,rr,n=116)
-    place([6,26,27],wreath,"Main projection wreath","roof transition and ten-foot aperture owner confirmed; height and setback estimated")
+    # Separate concentric strings retain the visible aperture. Coincident AC
+    # model geometry can hide an active color behind the other two dark strings.
+    for ch,radii in [(6,(5.02,5.77)),(26,(5.27,6.02)),(27,(5.52,6.27))]:
+        wreath=[point for radius in radii for point in circle(*WREATH_CENTER,radius,n=140)]
+        place([ch],wreath,"Main projection wreath",
+              "roof transition and ten-foot aperture owner confirmed; height and setback estimated")
     place([46,47,48],circle(-27,8.1,33.6,1.32,n=44),"Side-door wreath")
     place([8],snowflake(-18,10.8,33.6,1.65),"Garage snowflake")
     place([16],snowflake(3,19,38.7,2.25),"Roof snowflake")

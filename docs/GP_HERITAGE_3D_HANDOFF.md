@@ -64,7 +64,7 @@ Next: inspect the private comparison at normal brightness for owner acceptance. 
 
 ## Footage-guided facade and yard revision
 
-- Wreath and projection share the same centerline at the garage/main-roof break. The unaddressed screen stays `10 ft` wide behind the existing three-color wreath; no fixture aliases changed.
+- Wreath and projection share the same centerline at the garage/main-roof break. The unaddressed screen stays `10 ft` wide behind the existing three-color wreath; no fixture aliases changed. Its three existing strings use separate concentric runs so inactive colors no longer obscure the active wreath, as confirmed on a decoded native facade frame.
 - The upper `9 / 71 / 78` and lower `1 / 176 / 168` original white/red/green circuits now follow separate adjacent rake and eave strings. The existing icicles and separate office eave bank were preserved. Roof outlines and tree families were reviewed against several street-footage frames, notably 47 s, 65–78 s, 103–123 s, and 156–188 s. Camera motion and nighttime exposure prevent exact measurements.
 - The four LEFT_TREE spirals moved eight feet farther left; boulevard centers were widened to roughly 16–21 feet on each side. The right linden group, megatree, all 32 active arch-model rows and all 32 unresolved rows remain identical. The footage supports a tighter four-cone cluster near the garage and a longer nine-cone line on the right frontage; exact footings are estimates.
 - The owner confirmed a front-yard LED ribbon tree has 16 circuits. The scene contains a tapered, 16-section **unpowered** preview mesh at an estimated location, not a new model or address mapping. No generic or reserved circuits were assigned.

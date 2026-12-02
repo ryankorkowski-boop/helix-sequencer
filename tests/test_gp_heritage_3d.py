@@ -126,6 +126,7 @@ def test_facade_geometry_and_unassigned_ribbon(show):
     assert screen[0]==WREATH_CENTER[0] and screen[1]==WREATH_CENTER[1]
     assert abs(screen[0]-GARAGE[1])<=1 and screen[2]<min(GARAGE[2],HOUSE[2])
     assert design["landscape"]["projection_width"]==10
+    assert len({rows[c].get("CustomModel") for c in (6,26,27)})==3
     assert len(LINE_MINIS)==9 and len(GARAGE_MINIS)==4
     assert max(p[2] for p in LINE_MINIS)<min(p[2] for p in GARAGE_MINIS)
     assert all(t["center"][0]<=-53 for t in design["trees"] if t["group"]=="LEFT_TREE")
