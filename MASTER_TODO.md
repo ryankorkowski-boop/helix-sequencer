@@ -284,3 +284,8 @@ Do not mark complete from unit tests alone.
 6. Render full-song MP4 with real audio.
 7. Compare rendered component flashes to actual audible drum events and the prior known-good render.
 8. Iterate only on measured false positives/false negatives.
+
+### Spatial audio visualizer: first native slice
+- Reuse the live power STFT for opt-in smoothed 10-band mel envelopes and positive novelty. Qualify only explicit, independently addressed RGB spatial groups and reserve existing overlay capacity; no new conductor or default behavior change.
+- New `audio/mel_visualizer.py` and `helix_spatial/audio_visualizer.py`; integrate them into `xlights/xsq_writer.py` and `core/effect_engine.py`. See `docs/spatial_audio_visualizer.md` for CLI flags, authoring, limits, and validation.
+- Regression risks: no qualifying group means no cues; a dense section may still hold registered cues; non-numeric, non-independent, performer and AC targets are deliberately excluded. Native video and labeled cues are needed in addition to automated tests. Matrix and per-strand effects and changes to song-section segmentation remain deferred.

@@ -198,6 +198,9 @@ class RuntimeTuning:
     learning_memory_file: Path | None = None
     auto_timing_tracks: bool = True
     pixel_reactive: bool = True
+    spatial_visualizer: bool = False
+    spatial_viz_smooth: bool = False
+    spatial_viz_palette: tuple[str, ...] = ()
     audio_reactive_profile: str = "balanced"
     audio_reactive_intensity: float = 1.0
     matrix_intelligence: bool = True
@@ -10610,7 +10613,14 @@ def run_variant(
         )
 
     log("[2/8] Analyzing audio and polyphony")
-    audio = base.analyze(audio_path)
+    viz_targets = {}
+    if tuning.spatial_visualizer and not (tuning.ac_lights_only or tuning.hardkor_enabled):
+        from helix_spatial import audio_visualizer as viz
+        viz_targets = viz.authored_targets(parsed_layout, layers)
+    if viz_targets:
+        audio = base.analyze(audio_path, spatial_visualizer=True, spatial_viz_smooth=tuning.spatial_viz_smooth)
+    else:
+        audio = base.analyze(audio_path)
     song_length_ms = max(1000, int(audio.dur_s * 1000.0))
     harmonic = analyze_harmonic(audio)
     sections = base.detect_sections(audio)
@@ -10990,6 +11000,8 @@ def run_variant(
             }
         )
 
+    viz_locks: dict[str, list[tuple[int, int]]] = {}
+
     def attempt_place_effect(
         *,
         nm: str,
@@ -10999,8 +11011,12 @@ def run_variant(
         effect_name: str,
         template_to_use: base.EffectTemplate,
         stem_priority: int,
+        native_source: str = "",
     ) -> bool:
         nonlocal total
+        if not native_source and nm in viz_locks and overlaps_window(start_ms, end_ms, viz_locks[nm]):
+            reject_effect(nm, start_ms, end_ms, effect_name, layer_key, "authored spatial visualizer slot")
+            return False
         duration = end_ms - start_ms
         if duration < max(50, int(tuning.min_effect_ms)):
             reject_effect(nm, start_ms, end_ms, effect_name, layer_key, "duration below minimum threshold")
@@ -11048,6 +11064,8 @@ def run_variant(
 
         layer_el = layers[nm][layer_key]
         xml_effect = base.add_effect(layer_el, st_i, en_i, effect_name, template_to_use)
+        if native_source:
+            xml_effect.set("source", native_source)
         timeline.add(
             layer_key,
             TimelineEntry(
@@ -11340,6 +11358,70 @@ def run_variant(
         global_flash_prob = min(global_flash_prob, 0.16 if focused_mode else 0.24)
 
     log("[4/8] Placing effects")
+    viz_report = None
+    if tuning.spatial_visualizer:
+        viz_report = {"targets": {k: len(v) for k, v in viz_targets.items()}, "proposed": 0,
+                      "accepted": {"spectrum": 0, "bloom": 0}, "held": 0}
+    if viz_targets and audio.visual_mel is not None:
+        # Reserve a small share of the existing section budget for explicitly
+        # authored props before generic overlays compete for the same slots.
+        frame_text = xsq.root.findtext("head/sequenceTiming") or "50"
+        frame_match = re.search(r"\d+", frame_text)
+        frame_ms = max(1, int(frame_match.group())) if frame_match else 50
+        ignored = dict((k, set()) for v in viz_targets.values() for k, _ in v)
+        for parent, group in parsed_layout.groups.items():
+            if parent not in timelines:
+                continue
+            walk, seen = list(group.models), set()
+            while walk:
+                child = walk.pop()
+                if child in seen:
+                    continue
+                seen.add(child)
+                if child in parsed_layout.groups:
+                    walk.extend(parsed_layout.groups[child].models)
+                else:
+                    child = child.split("/", 1)[0]
+                    if child in ignored:
+                        ignored[child].add(parent)
+        for name in timelines:
+            root = name.split("/", 1)[0]
+            if root in ignored and root != name:
+                ignored[root].add(name)
+        proposals = viz.propose(audio.visual_mel, viz_targets, duration_ms=song_length_ms,
+                                section_at=lambda t: part_for_time(parts, t),
+                                palette=tuning.spatial_viz_palette or viz.PALETTE, frame_ms=frame_ms)
+        viz_report["proposed"] = len(proposals)
+        local_buckets: dict[int, int] = {}
+        for cue in proposals:
+            label = "audio_reactive_spatial_" + cue.kind
+            bucket = cue.start // 1000
+            section = part_for_time(parts, cue.start)
+            if (local_buckets.get(bucket, 0) >= max(1, balance.overlay_cap_per_second(section) // 2)
+                    or any(cue.start < en and st < cue.end for st, en in (*blackout_windows, *multiband.quiet_windows))
+                    or not all(timelines[n].can_place(lane, cue.start, cue.end)
+                               for n in (*ignored[cue.model], cue.model)
+                               for lane in (("motion", "accent", "base") if n != cue.model else ("motion", "accent")))
+                    or not show_budget.allow(section=part_for_time(parts, cue.start),
+                                             family=prop_family(cue.model, model_category_map.get(cue.model)), label=label)
+                    or not _reserve_section_budget(cue.start, label)):
+                viz_report["held"] += 1
+                continue
+            if attempt_place_effect(
+                nm=cue.model, layer_key="motion", start_ms=cue.start, end_ms=cue.end, effect_name="On",
+                template_to_use=base.EffectTemplate(
+                    settings=f"E_TEXTCTRL_Eff_On_Start={cue.peak},E_TEXTCTRL_Eff_On_End={cue.tail}",
+                    palette=f"C_BUTTON_Palette1={cue.color},C_CHECKBOX_Palette1=1"),
+                stem_priority=-1, native_source="HelixSpatialViz" + cue.kind.title()):
+                stats.bump(label)
+                viz_report["accepted"][cue.kind] += 1
+                local_buckets[bucket] = local_buckets.get(bucket, 0) + 1
+                for name in (*ignored[cue.model], cue.model):
+                    viz_locks.setdefault(name, []).append((cue.start, cue.end))
+            else:
+                viz_report["held"] += 1
+        log(f"Spatial visualizer: {viz_report}")
+
     if ramp_ok and not hardkor_mode:
         for part in parts:
             if part.label in {"PRECHORUS", "BRIDGE"}:
@@ -12878,6 +12960,8 @@ def run_variant(
             "track_marks": len(watermark_track),
         },
     }
+    if viz_report is not None:
+        payload["spatial_visualizer"] = viz_report
     payload["quality"] = compute_quality_score(payload)
     payload["youtube_show_grade"] = youtube_show_scorer.score_youtube_show(payload)
     memory_weights: dict[str, float] | None = None
@@ -12979,6 +13063,13 @@ def run_variant(
     }
 
 
+def _parse_spatial_viz_palette(raw: str) -> tuple[str, ...]:
+    colors = tuple(part.strip().upper() for part in raw.split(","))
+    if not 2 <= len(colors) <= 12 or any(not re.fullmatch(r"#[0-9A-F]{6}", c) for c in colors):
+        raise argparse.ArgumentTypeError("expected 2–12 comma-separated #RRGGBB values")
+    return colors
+
+
 def parse_args(style: VariantStyle, argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=f"Dream Sequence Weaver xLights sequencer {style.version} - {style.title}",
@@ -13051,6 +13142,11 @@ def parse_args(style: VariantStyle, argv: list[str] | None = None) -> argparse.N
     parser.add_argument("--no-auto-timing-tracks", dest="auto_timing_tracks", action="store_false", help="Disable extended timing-track output")
     parser.add_argument("--pixel-reactive", dest="pixel_reactive", action="store_true", help="Enable family-aware reactive pixel choreography for compatible models")
     parser.add_argument("--no-pixel-reactive", dest="pixel_reactive", action="store_false", help="Disable the reactive pixel choreography pass")
+    parser.add_argument("--spatial-audio-visualizer", action="store_true",
+                        help="Opt in to native spatial mel cues on HX Viz groups")
+    parser.add_argument("--spatial-viz-smooth", action="store_true", help="Blend adjacent mel bands")
+    parser.add_argument("--spatial-viz-palette", type=_parse_spatial_viz_palette, default=(),
+                        help="Comma-separated #RRGGBB colors, low to high")
     parser.add_argument("--audio-reactive-profile", dest="audio_reactive_profile", help="Audio-reactive preset: off/subtle/balanced/showcase/max")
     parser.add_argument("--audio-reactive-intensity", type=float, dest="audio_reactive_intensity", help="Audio-reactive catalog cue intensity (0.0-2.0)")
     parser.add_argument("--matrix-intelligence", dest="matrix_intelligence", action="store_true", help="Enable matrix-first shader planning in report output")
@@ -13236,6 +13332,9 @@ def main_for(version: str, argv: list[str] | None = None) -> None:
         learning_memory_file=(resolve_path(folder, args.learning_memory_file) if args.learning_memory_file else None),
         auto_timing_tracks=bool(args.auto_timing_tracks),
         pixel_reactive=bool(args.pixel_reactive),
+        spatial_visualizer=args.spatial_audio_visualizer,
+        spatial_viz_smooth=args.spatial_viz_smooth,
+        spatial_viz_palette=args.spatial_viz_palette,
         audio_reactive_profile=audio_reactive_profile,
         audio_reactive_intensity=audio_reactive_intensity,
         matrix_intelligence=bool(args.matrix_intelligence),

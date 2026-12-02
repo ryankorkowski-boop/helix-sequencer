@@ -700,6 +700,7 @@ class Audio:
     bass01: np.ndarray
     vocal01: np.ndarray
     pitch_hz: np.ndarray
+    visual_mel: object | None = None
 
 def norm01(x: np.ndarray) -> np.ndarray:
     x = np.asarray(x, dtype=float)
@@ -709,7 +710,7 @@ def norm01(x: np.ndarray) -> np.ndarray:
         return np.zeros_like(x)
     return np.clip((x - lo) / (hi - lo), 0.0, 1.0)
 
-def analyze(audio_path: Path) -> Audio:
+def analyze(audio_path: Path, *, spatial_visualizer=False, spatial_viz_smooth=False) -> Audio:
     log(f"Loading audio: {audio_path.name}")
     y, sr = librosa.load(str(audio_path), sr=None, mono=True)
     dur = float(len(y) / sr)
@@ -770,6 +771,11 @@ def analyze(audio_path: Path) -> Audio:
     else:
         pitch_hz = np.full((len(times_s),), np.nan, dtype=float)
 
+    visual_mel = None
+    if spatial_visualizer:
+        from audio.mel_visualizer import analyze_power
+        visual_mel = analyze_power(S, sr, hop, smooth=spatial_viz_smooth)
+
     return Audio(sr=sr, y=y, dur_s=dur,
                  onset_ms=onset_ms, beat_ms=beat_ms,
                  times_s=np.asarray(times_s),
@@ -777,7 +783,7 @@ def analyze(audio_path: Path) -> Audio:
                  rms01=np.asarray(rms01),
                  bass01=np.asarray(bass01),
                  vocal01=np.asarray(vocal01),
-                 pitch_hz=np.asarray(pitch_hz))
+                 pitch_hz=np.asarray(pitch_hz), visual_mel=visual_mel)
 
 
 def _aubio_beats(y: np.ndarray, sr: int, hop: int) -> list[int]:

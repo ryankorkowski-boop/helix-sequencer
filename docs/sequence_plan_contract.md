@@ -179,3 +179,7 @@ This file is accepted when:
 1. The contract documents a minimal sequence plan shape.
 2. A sample JSON file exists.
 3. Existing render commands do not need to change.
+
+### Opt-in spatial mel cues
+
+Native pitch-height spectra and radial flux blooms follow the existing section and overlay budget; they do not create a new lane. See [Spatial Audio Visualizer](spatial_audio_visualizer.md) for target declarations, timing, and how to compare an on/off native render.
