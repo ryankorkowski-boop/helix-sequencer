@@ -47,3 +47,7 @@ python tools/gp_audit_fseq.py /tmp/gp-show/GP-review.fseq
 
 - Inspect actual xLights House Preview renders with the calibrated views, paying attention to arch ground positions, suspect ribbon identity, and shared-tree crown read. Model fixtures are editable; several exact dimensions and estate orientations cannot be established uniquely from the street recording alone.
 - Private review at present: owner approval pending. Do not publish private original media or synchronized output using it; share directly through the authorized user-library destination. Public branch/workflow may contain programmatic geometry and measurement-only audit information, not the inspection footage, extracted audio, or unapproved replay.
+
+## Owner correction: arch placement
+
+The owner specified back and left from the street. The review geometry shifts all four arches 3 feet left and 16 feet deeper as an estimate for visual confirmation. All 32 active section positions moved together; widths, heights, yaw and section order did not change. Only the 32 selected models’ X and Z positions changed in the exported model attributes; all 256 identities/starts and group definitions were unchanged. Six focused tests passed and xLights 2026.21 matched every intended state in the 60-frame 58-cue arch/mega diagnostic; all reserved channels stayed off. Overhead native before/after views were inspected. Owner approval is pending.

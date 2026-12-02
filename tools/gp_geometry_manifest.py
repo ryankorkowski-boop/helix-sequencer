@@ -21,7 +21,9 @@ PERIMETER = {
     "RIGHT_LINDEN": [(48,24,23,.43,4.2,3.2),(53,39,25,.48,4.8,3.1),(54,54,22,.40,4.6,3.0)],
 }
 
-ARCH_PLACEMENT = [(-55,9,10.8,5.1,.14),(-42,7,10.6,5.1,.08),(-29,6,10.6,5.2,.01),(-16,6,10.2,4.9,-.10)]
+# Owner correction: keep the four-arch row behind and left of its initial placement.
+# Translation estimated in feet from street view; sizes, yaw and section addresses unchanged.
+ARCH_PLACEMENT = [(-58,25,10.8,5.1,.14),(-45,23,10.6,5.1,.08),(-32,22,10.6,5.2,.01),(-19,22,10.2,4.9,-.10)]
 MEGA = (29,45,23,6.3) # x, z, height, radius
 GARAGE = (-33,-3,34,51,9.4,13.5) # left, right, facade, back, eave, ridge
 HOUSE = (-13,19,39,60,19.2,25.7)

@@ -286,6 +286,7 @@ Do not mark complete from unit tests alone.
 8. Iterate only on measured false positives/false negatives.
 
 ### GP Heritage 256 reconstruction and native review
+- [x] Owner placement correction: move the row of four arches 3 feet left and 16 feet farther from the street in the review geometry. Only 32 active arch model positions changed; widths, directions, eight-section order, all 256 channel identities and all groups are unchanged. Six layout tests passed; native 60-frame arch/mega diagnostic matched 58 planned channel events. Exact measured offsets remain open to owner visual review.
 - [x] Preserve the 256 address identities and 59 original group definitions; archive-only source XML and template unchanged. Explicitly resolve source RGB overlap at address 164 as one AC intensity circuit; keep four retired arches and 32 unidentified addresses silent.
 - [x] Build 12 owner-defined spiral trees, 26-circuit back-right megatree, four 8-section arches, two mirrored candy-cane banks, residential geometry, independent AC colors, and zero-channel scenery. Native positive/negative channel audits for 3-second diagnostics and 30/191-second existing Helix runs passed.
 - [ ] Owner to review actual placement and Native House Preview MP4s. Obscured arch placement, BLVD_CENTER appearance, original LED ribbon address binding, and undisclosed physical controller outputs remain unverified. Full handoff and reproduction: [GP Heritage 3D](docs/GP_HERITAGE_3D_HANDOFF.md).
