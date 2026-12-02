@@ -60,9 +60,9 @@ LINE_MINIS = [(16.8,12.7,2.6,1.05),(20.0,12.3,2.5,1.0),(23.1,12.2,2.65,1.03),
               (36.3,12.7,2.55,1.04),(39.5,13.0,2.50,.99),(42.8,13.5,2.60,1.03)]
 GARAGE_MINIS = [(-13.4,29.2,3.4,1.13),(-16.8,29.0,3.25,1.10),
                 (-20.1,28.5,3.45,1.16),(-23.6,28.2,3.28,1.13)]
-RIBBON_TREE = dict(center=[5.5,0,12.7],height=6.3,radius=2.15,
+RIBBON_TREE = dict(center=[-39.5,0,11.0],height=6.3,radius=2.15,
                    section_count=16,channel_addresses=None,
-                   confidence="16 circuits and front yard owner confirmed; shape and exact footing provisional")
+                   confidence="16 circuits and left front yard owner confirmed; shape and exact footing provisional")
 
 
 
@@ -131,9 +131,12 @@ def light_string_column(x,z,h=7):
     return [(x+(.24 if i%2 else -.24),.55+i*.23,z) for i in range(round(h/.23))]
 
 
-# Uneven physical ordering retained independently of the musical pitch order.
-NORTH_CANES=[(-48,32),(-48,27),(-48,22),(-48,17),(-47,13),(-42,12),(-37,11),(-32,10),(-27,9),(-22,9),(-17,10),(-12,11),(-7,13),(-5,18),(-4,23),(-3,27)]
-SOUTH_CANES=[(6,25),(5,21),(5,16),(9,13),(14,11),(20,10),(26,10),(32,11),(38,12),(44,13),(50,14),(53,18),(52,23),(48,26),(43,27),(38,29)]
+# Two original 16-circuit banks along the edges of the actual garage driveway.
+# Preserve the electrical order and reflect the matching note across the lane.
+DRIVEWAY_EDGE = (-30,-12)
+CANE_DEPTHS = tuple(4.0+i*1.48 for i in range(16))
+NORTH_CANES = [(-28.55,z) for z in CANE_DEPTHS]
+SOUTH_CANES = [(-13.35,z) for z in reversed(CANE_DEPTHS)]
 
 # Original character identities are encoded by their names; keep recognizable outlines.
 GLYPH={
@@ -244,7 +247,8 @@ def build(source=None):
             place([c],mini(xx,zz,h0,r0,colorphase[color]),kind,"reference silhouette/grouping, exact footing estimated")
         elif m:=cane_re.fullmatch(n):
             bank,idx=m.groups(); idx=int(idx)-1; xx,zz=(NORTH_CANES if bank=="North" else SOUTH_CANES)[idx]
-            place([c],cane(xx,zz,+1 if bank=="North" else -1),f"{bank} candy cane")
+            place([c],cane(xx,zz,+1 if bank=="North" else -1),f"{bank} candy cane",
+                  "driveway owner confirmed; footing spacing estimated")
         elif re.fullmatch(r'(?i)star \d+',n):
             xx,yy,zz=cable_stars[n]
             place([c],star(xx,yy-.63,zz,.63),"Suspended roof-to-left-yard stars",
@@ -267,7 +271,7 @@ def build(source=None):
         trees=trees, arches=ARCHES, retired=RETIRED, unknown=list(range(225,257)),
         mega=dict(center=[x,0,z],height=h,radius=r), bindings=bindings,
         landscape=dict(house=HOUSE,garage=GARAGE, ground=[-64,64,-10,68],
-                       street=[-72,73,-18,-10], projection_center=[WREATH_CENTER[0],WREATH_CENTER[1],WREATH_CENTER[2]+.22], projection_width=10),
+                       street=[-72,73,-18,-10], driveway_edges=DRIVEWAY_EDGE, projection_center=[WREATH_CENTER[0],WREATH_CENTER[1],WREATH_CENTER[2]+.22], projection_width=10),
         ribbon_tree=RIBBON_TREE,
         star_cable=[star_cable(i/60) for i in range(61)],
         star_cable_order=list(cable_stars),

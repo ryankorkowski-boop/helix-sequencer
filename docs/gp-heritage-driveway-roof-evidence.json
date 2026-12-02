@@ -1,0 +1,61 @@
+{
+  "frames": 2538,
+  "frame_ms": 50,
+  "stored_ranges_zero_based": [
+    [
+      0,
+      256
+    ]
+  ],
+  "live_addresses": 206,
+  "retired_and_unresolved_energized": [],
+  "min_active": 9,
+  "median_active": 18,
+  "max_active": 79,
+  "broad_simultaneous_rises": 0,
+  "piano_frames_active": 1831,
+  "piano_mirrored_active_pairs": 3162,
+  "piano_mirrored_activation_mismatches": 0,
+  "diagnostic": null,
+  "upper": {
+    "channels_white_red_green": [
+      9,
+      71,
+      78
+    ],
+    "before_seconds": [
+      126.9,
+      0.0,
+      4.85
+    ],
+    "after_seconds": [
+      2.75,
+      19.05,
+      23.5
+    ]
+  },
+  "lower": {
+    "channels_white_red_green": [
+      1,
+      176,
+      168
+    ],
+    "before_seconds": [
+      126.9,
+      15.65,
+      4.7
+    ],
+    "after_seconds": [
+      2.0,
+      33.1,
+      23.45
+    ]
+  },
+  "nonroof_samples_changed": 1464,
+  "piano_samples_changed": 0,
+  "arch_samples_changed": 121,
+  "facade_diagnostic": {
+    "match": true,
+    "checked_cues": 94
+  }
+}

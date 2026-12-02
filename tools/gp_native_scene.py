@@ -55,7 +55,8 @@ def add_native_scene(root,target,design,*,view="street"):
     flat("snow",-.21,-64,64,-.15,68)
     flat("boulevard",-.14,-67,67,-9.6,0)
     flat("asphalt",-.28,-71,72,-18,-9.6)
-    flat("driveway",-.13,-30,-12,-9.6,34)
+    da,db=design["landscape"]["driveway_edges"]
+    flat("driveway",-.13,da,db,-9.6,34)
     peaked(design["landscape"]["garage"],"garage")
     peaked(design["landscape"]["house"],"house")
     wall("frame",33.89,-28.7,-12,0,7.4);wall("door",33.81,-28.45,-12.25,.3,7.15)

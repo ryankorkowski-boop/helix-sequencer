@@ -80,7 +80,7 @@ def prepare(source_template, layout, destination, audio=None, diagnostic=None):
             for i, addresses in enumerate(((9,1,6),(71,176,26),(78,168,27))):
                 for ch in addresses:
                     cue(ch,i*900,(i+1)*900)
-            for ch in (9,1,71,176,78,168,6):
+            for ch in (9,1,71,176,78,168,6,*range(193,225)):
                 cue(ch,2700,3000)
             for m in xml.findall("models/model"):
                 if re.fullmatch(r"(?i)(?:(?:Line Tree|Garage Trees) White \d+|star \d+|sf\d+)",m.get("name")):
@@ -101,7 +101,7 @@ def prepare(source_template, layout, destination, audio=None, diagnostic=None):
     ET.ElementTree(root).write(destination,encoding="utf-8",xml_declaration=True)
 
 
-def safe_sequence(source,layout,target,audio):
+def safe_sequence(source,layout,target,audio,*,heritage_roof_colors=False):
     """Fail closed on unresolved addresses; do not author or retime effects."""
     r=ET.parse(source).getroot()
     xml=ET.parse(layout).getroot()
@@ -125,7 +125,9 @@ def safe_sequence(source,layout,target,audio):
         # piano keys hide real note identity; reserved addresses also fail closed.
         return (bool(footprint) and footprint<=permitted and len(footprint)<48
                 and not any(" Candy Cane " in n for n in footprint))
-    bed_names={names[c] for c in BED_ADDRESSES}; retained_bed=0
+    # Native AC conversion makes the built-in white roof bed a solid ON.
+    bed_addresses=BED_ADDRESSES-({1,9} if heritage_roof_colors else set())
+    bed_names={names[c] for c in bed_addresses}; retained_bed=0
     rejected={}; counts={}; routes={}; background=0
     layers=r.find("ElementEffects")
     for e in layers:
@@ -152,7 +154,7 @@ def safe_sequence(source,layout,target,audio):
     ET.ElementTree(r).write(target,encoding="utf-8",xml_declaration=True)
     return dict(effects_by_type=counts,effects_by_circuit=routes,stripped_unsafe_rows=rejected,
                 removed_universal_bed_effects=background,
-                retained_bed_effects=retained_bed,bed_addresses=sorted(BED_ADDRESSES))
+                retained_bed_effects=retained_bed,bed_addresses=sorted(bed_addresses))
 
 
 if __name__=="__main__":

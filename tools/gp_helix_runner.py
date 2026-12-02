@@ -21,7 +21,7 @@ from gp_show_sequence import prepare, safe_sequence, UNAVAILABLE
 ROOT=Path(__file__).resolve().parents[1]
 
 
-def run(engine,source_audio,show,name):
+def run(engine,source_audio,show,name,*,roof_colors=False):
     engine,source_audio,show=(Path(p).resolve() for p in (engine,source_audio,show))
     if not source_audio.is_file(): raise FileNotFoundError(source_audio)
     if not (engine/"main.py").is_file(): raise FileNotFoundError(engine/"main.py")
@@ -45,6 +45,8 @@ def run(engine,source_audio,show,name):
              "--flash-guard",".88","--chase-style","group_to_group",
              "--spatial-awareness",".9","--piano-prop-mode","heritage"]
         env=dict(os.environ,HELIX_REQUIRE_NEURAL_STEMS="0",HELIX_USE_DEMUCS="0",HELIX_VIVID="0")
+        if roof_colors:
+            env["HELIX_GP_ROOF_COLORS"]="1"
         with (show/f"{name}.engine.log").open("w") as log:
             subprocess.run(cmd,cwd=engine,env=env,stdout=log,stderr=subprocess.STDOUT,check=True)
         raws=list(generated.glob("*.xsq"))
@@ -52,7 +54,7 @@ def run(engine,source_audio,show,name):
         audio_target=show/source_audio.name
         if audio_target!=source_audio: shutil.copyfile(source_audio,audio_target)
         result=show/f"{name}.xsq"
-        eligibility=safe_sequence(raws[0],layout,result,audio_target)
+        eligibility=safe_sequence(raws[0],layout,result,audio_target,heritage_roof_colors=roof_colors)
         report=raws[0].with_suffix(".report.json")
         if report.exists():
             shutil.copyfile(report,show/f"{name}.engine-report.json")
@@ -67,4 +69,5 @@ if __name__=="__main__":
     p=argparse.ArgumentParser()
     p.add_argument("--engine",required=True);p.add_argument("--audio",required=True)
     p.add_argument("--show",required=True);p.add_argument("--name",default="GP-Heritage")
-    a=p.parse_args();print(run(a.engine,a.audio,a.show,a.name))
+    p.add_argument("--roof-colors",action="store_true",help="Opt in with the Heritage roof cue review patch applied")
+    a=p.parse_args();print(run(a.engine,a.audio,a.show,a.name,roof_colors=a.roof_colors))

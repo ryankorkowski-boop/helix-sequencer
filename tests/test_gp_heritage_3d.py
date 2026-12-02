@@ -152,3 +152,10 @@ def test_suspended_star_cable_and_right_roof_flakes(show):
                for x,y,z in design["roof_snowflakes"])
     assert len(design["roof_snowflakes"])==14
     assert "g unpowered_roof_to_left_star_cable" in (show.parent/"gp_property.obj").read_text()
+
+def test_driveway_canes_mirror_in_place_and_ribbon_is_left():
+    from gp_geometry_manifest import NORTH_CANES, SOUTH_CANES, DRIVEWAY_EDGE
+    assert len(NORTH_CANES)==len(SOUTH_CANES)==16
+    assert [z for _,z in NORTH_CANES] == [z for _,z in reversed(SOUTH_CANES)]
+    assert all(DRIVEWAY_EDGE[0] < x < DRIVEWAY_EDGE[1] for x,_ in NORTH_CANES+SOUTH_CANES)
+    assert build()["ribbon_tree"]["center"][0] < DRIVEWAY_EDGE[0]

@@ -1,0 +1,101 @@
+--- a/core/effect_engine.py
++++ b/core/effect_engine.py
+@@ -10034,6 +10034,7 @@
+     in_blackout,
+     log_fn,
+     heritage_arch_handoffs: bool = False,
++    heritage_roofs: tuple[tuple[str,str,str], ...] = (),
+ ) -> tuple[list[tuple[str, int, int]], int]:
+     """
+     Lightweight "Lua-style" macro layer for common xLights script patterns:
+@@ -10130,6 +10131,36 @@
+                     cursor += 1
+                     prior_end = end
+ 
++    if heritage_roofs:
++        # Each tuple is white, red, green. Use the existing section and bar
++        # boundaries instead of a static white bed on this AC property.
++        previous_part = None
++        color_cursor = 0
++        for bar_idx, start in enumerate(bar_ms):
++            part = next((part for part in parts if part.start_ms <= start < part.end_ms), None)
++            if part is None or in_blackout(start):
++                continue
++            change = previous_part != part.label
++            previous_part = part.label
++            if part.label in {"INTRO", "OUTRO"}:
++                continue
++            white_accent = change and part.label == "CHORUS"
++            end = min(part.end_ms, start + (760 if white_accent else 1180))
++            if bar_idx + 1 < len(bar_ms):
++                end = min(end, bar_ms[bar_idx + 1] - 100)
++            if end - start < 280:
++                continue
++            white_roof = color_cursor % 2 if white_accent else -1
++            for roof_idx, bank in enumerate(heritage_roofs):
++                color = 0 if roof_idx == white_roof else 1 + (color_cursor + roof_idx) % 2
++                t = start + 50 * roof_idx
++                if end > t and not in_blackout(t):
++                    placed += int(bool(add_model(bank[color], t, end, "lua_transition_roof_build",
++                                                 eff="On", stem="other")))
++            transition_track.append(("heritage:roof_phrase", start, end))
++            color_cursor += 1
++
++    if transition_track:
+         log_fn(f"Lua-style macros placed: {len(transition_track)} scenes")
+     return transition_track, placed
+ 
+@@ -12377,6 +12408,12 @@
+             log(f"Spatial chase placements added: {spatial_count}")
+ 
+     if not hardkor_mode and premium_mode:
++        heritage_roofs = ()
++        if tuning.piano_prop_mode == "heritage" and os.environ.get("HELIX_GP_ROOF_COLORS") == "1":
++            roof_banks = (("Roof Top White", "Roof Top Red", "Roof Top Green"),
++                          ("Roof Lower white", "Roof Lower red  c9s-3", "Roof Lower green  c9s-2"))
++            if all(model in placeable_models for bank in roof_banks for model in bank):
++                heritage_roofs = roof_banks
+         lua_spans, lua_count = apply_lua_style_macros(
+             style=style,
+             pools=pools,
+@@ -12388,6 +12425,7 @@
+             log_fn=log,
+             heritage_arch_handoffs=(tuning.piano_prop_mode == "heritage"
+                                     and os.environ.get("HELIX_GP_ARCH_HANDOFFS") == "1"),
++            heritage_roofs=heritage_roofs,
+         )
+         if lua_spans:
+             lua_track.extend(lua_spans)
+--- /dev/null
++++ b/tests/test_gp_roof_colors.py
+@@ -0,0 +1,30 @@
++from types import SimpleNamespace
++
++from core.effect_engine import apply_lua_style_macros
++
++
++def place_roof(colors):
++    parts = [SimpleNamespace(label=n, start_ms=a, end_ms=b)
++             for n,a,b in (("INTRO",0,2000),("VERSE",2000,6000),
++                           ("CHORUS",6000,8000),("OUTRO",8000,10000))]
++    bank = (("U white","U red","U green"),("L white","L red","L green"))
++    result = []
++    def record(model,start,end,label,**kw):
++        result.append((model,start,end,label,kw.get("eff")))
++        return True
++    apply_lua_style_macros(style=SimpleNamespace(sweep_hit_ms=100),pools=[],parts=parts,
++                          bar_ms=list(range(0,10000,2000)),pool_state={},add_model=record,
++                          in_blackout=lambda t: False,log_fn=lambda s: None,
++                          heritage_roofs=bank if colors else ())
++    return result
++
++
++def test_roof_build_uses_color_bars_and_white_only_on_chorus_entry():
++    result = place_roof(True)
++    assert [row[0] for row in result] == [
++        "U red","L green","U green","L red","U white","L green"]
++    assert [row[1] for row in result] == [2000,2050,4000,4050,6000,6050]
++    assert all(280<=end-start<=1180 and effect=="On"
++               for _,start,end,_,effect in result)
++    assert result == place_roof(True)
++    assert place_roof(False)==[]
