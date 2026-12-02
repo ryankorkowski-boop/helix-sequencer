@@ -77,6 +77,59 @@ Do not mark complete from unit tests alone.
 
 ## Change Ledger
 
+### 2026-12-02 — Opt-in spatial audio visualizer (HELIX_SPATIAL_VIZ)
+**Agent:** Grok Bot (executor)
+**Branch:** `feature/spatial-audio-visualizer` (off `feature/restructure-core` @ `f4895c64`)
+
+**Goal:** Add audio-reactive visualizers for helixes, pixel trees and other 3-D props: a mel-band analysis, spatial mapping primitives and value-curve-driven XSQ layers, all behind a flag so the default path does not change.
+
+**Changed files/modules:**
+- New `audio/mel_features.py`: a triangular mel filterbank (six named bands or N mel bands), attack/release EMA, gaussian smoothing, spectral-flux onsets with an adaptive threshold, energy section labels (break, verse, build, chorus), beat grid, chromagram, and a cache keyed by SHA-256.
+- New `helix_spatial/audio_mapping.py`: normalized height, radius, angle, path and distance, plus height-mapped spectrum, helix/DNA phase wave, radial bloom, distance wave and frequency/chroma hue.
+- New `helix_viz/`:
+  - `config`, `targets`, `value_curves`, `visualizers`, `composition`, `xsq_apply` and `engine_hook`
+  - lanes: spectrum (`Fill` / `On`), DNA (`Spirals`), bloom (`Shockwave` / `On`) and chorus sparkle (`Twinkle`)
+  - a three-layer stack and a whole-layout start budget
+- `core/effect_engine.py`: one call, `_apply_spatial_audio_viz`, just before `[6/8] Writing sequence`. It returns at once unless `HELIX_SPATIAL_VIZ` is truthy.
+- New `tools/spatial_viz_preview.py`, which writes a mel heatmap PNG and a per-pixel frame strip for a synthetic helix, tree and matrix.
+- New `tools/spatial_viz_metrics.py`, which reports XSQ effect counts, the flash proxy and coverage.
+- New `tests/test_spatial_audio_viz.py` and `docs/spatial_audio_visualizer.md`.
+
+**Intentionally preserved behavior:**
+- With the flag off nothing is imported or written.
+- Tinsel Tornado on Vendor panel 05 (`--profile v27.3`) gives the same XSQ SHA-256 before and after the change: `8a158ecc…4c1144`.
+- Band and character props are never targeted (singer, drummer, piano, guitar/bass, snowman faces).
+
+**New behavior (flag on):**
+- Each target root RGB pixel model gets three layers: `Helix Spatial Viz Accent` and `Motion` above the show, and `Bed` below it (`HELIX_SPATIAL_VIZ_LAYER` = `split`, `top` or `bottom`).
+- A sidecar, `<song>,<version>.spatial_viz.json`, is written next to the XSQ.
+- In any 500 ms window, starts from the existing show plus the viz may reach at most 25% of the sequenced model rows. Viz alone may start on at most 22% of the root models, and accents on at most 10%.
+
+**Tests/evidence:**
+- `tests/test_spatial_audio_viz.py`: 34 passed.
+- Full suite: 959 passed, 24 failed, 1 collection error. The base had 925 passed with the same 24 failures and the same error in `tests/test_drum_mapping.py`, so the failing set is identical.
+- Flag-on run on panel 05 (50 targets: 34 trees, 14 lines, 2 props) wrote 2,588 viz effects: spectrum 1,317, DNA 594, bloom 629, sparkle 48.
+- Total effects went from 13,360 to 15,948.
+- The whole-sequence share of 500 ms windows where more than 25% of models start an effect is 0.0, both before and after. The peak start fraction went from 0.236 to 0.248.
+- A cached rerun is byte-identical (`828bf0c1…`).
+- There are no xLights render or FSEQ lit-fraction numbers yet, because xLights is not installed on the build box.
+
+**Limitations:**
+- There is no per-pixel data inside a model. The tree spectrum is a stacked `Fill` meter with a base-to-tip palette gradient.
+- Section labels are energy-only and label "build" generously.
+- How model-row viz layers interact with effects on group rows depends on xLights row priority and needs a render to confirm.
+- The power report, which only exists with `--power-metadata-file`, does not count the viz layers.
+- Demucs and Whisper were not installed for the evidence run, so stems used the local fallback on both sides.
+
+**Deferred work:**
+- Render evidence: an FSEQ lit fraction and a short MP4.
+- Matrix lanes: spectrum bars, scrolling spectrogram and audio plasma.
+- Per-pixel `Pictures`/`Video` assets, or per-band submodels.
+- Feeding the sections into `docs/sequence_plan_contract.md`.
+- Tuning against Ryan's review.
+
+**Regression risks:** None while the flag is off. With it on, the viz adds about 20% more effects and painted layers on trees and lines.
+
 ### 2026-11-26 — Beta 1.4 packages the depth sweep for Windows and Android
 **Agent:** Grok
 **Branch:** `feature/restructure-core`
