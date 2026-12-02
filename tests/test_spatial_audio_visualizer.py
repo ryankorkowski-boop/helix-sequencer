@@ -8,6 +8,15 @@ from helix_spatial.audio_visualizer import authored_targets, propose
 
 
 class SpatialAudioTests(unittest.TestCase):
+    def test_runtime_and_cli_default_on_with_explicit_override(self):
+        from core.effect_engine import RuntimeTuning, parse_args
+
+        style = N(version="test", title="Spatial visualizer")
+        self.assertIs(RuntimeTuning.spatial_visualizer, True)
+        self.assertIs(parse_args(style, []).spatial_audio_visualizer, True)
+        self.assertIs(parse_args(style, ["--spatial-audio-visualizer"]).spatial_audio_visualizer, True)
+        self.assertIs(parse_args(style, ["--no-spatial-audio-visualizer"]).spatial_audio_visualizer, False)
+
     def test_nonnegative_overlap_and_low_high_separation(self):
         sr, fft = 24000, 2048
         bank = triangular_melbank(sr, fft)

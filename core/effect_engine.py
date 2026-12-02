@@ -198,7 +198,7 @@ class RuntimeTuning:
     learning_memory_file: Path | None = None
     auto_timing_tracks: bool = True
     pixel_reactive: bool = True
-    spatial_visualizer: bool = False
+    spatial_visualizer: bool = True
     spatial_viz_smooth: bool = False
     spatial_viz_palette: tuple[str, ...] = ()
     audio_reactive_profile: str = "balanced"
@@ -11359,7 +11359,7 @@ def run_variant(
 
     log("[4/8] Placing effects")
     viz_report = None
-    if tuning.spatial_visualizer:
+    if viz_targets:
         viz_report = {"targets": {k: len(v) for k, v in viz_targets.items()}, "proposed": 0,
                       "accepted": {"spectrum": 0, "bloom": 0}, "held": 0}
     if viz_targets and audio.visual_mel is not None:
@@ -13142,8 +13142,9 @@ def parse_args(style: VariantStyle, argv: list[str] | None = None) -> argparse.N
     parser.add_argument("--no-auto-timing-tracks", dest="auto_timing_tracks", action="store_false", help="Disable extended timing-track output")
     parser.add_argument("--pixel-reactive", dest="pixel_reactive", action="store_true", help="Enable family-aware reactive pixel choreography for compatible models")
     parser.add_argument("--no-pixel-reactive", dest="pixel_reactive", action="store_false", help="Disable the reactive pixel choreography pass")
-    parser.add_argument("--spatial-audio-visualizer", action="store_true",
-                        help="Opt in to native spatial mel cues on HX Viz groups")
+    parser.add_argument("--spatial-audio-visualizer", action=argparse.BooleanOptionalAction,
+                        default=RuntimeTuning.spatial_visualizer,
+                        help="Use native spatial mel cues on authored HX Viz groups (enabled by default)")
     parser.add_argument("--spatial-viz-smooth", action="store_true", help="Blend adjacent mel bands")
     parser.add_argument("--spatial-viz-palette", type=_parse_spatial_viz_palette, default=(),
                         help="Comma-separated #RRGGBB colors, low to high")

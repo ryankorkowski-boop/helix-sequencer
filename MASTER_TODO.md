@@ -289,3 +289,8 @@ Do not mark complete from unit tests alone.
 - Reuse the live power STFT for opt-in smoothed 10-band mel envelopes and positive novelty. Qualify only explicit, independently addressed RGB spatial groups and reserve existing overlay capacity; no new conductor or default behavior change.
 - New `audio/mel_visualizer.py` and `helix_spatial/audio_visualizer.py`; integrate them into `xlights/xsq_writer.py` and `core/effect_engine.py`. See `docs/spatial_audio_visualizer.md` for CLI flags, authoring, limits, and validation.
 - Regression risks: no qualifying group means no cues; a dense section may still hold registered cues; non-numeric, non-independent, performer and AC targets are deliberately excluded. Native video and labeled cues are needed in addition to automated tests. Matrix and per-strand effects and changes to song-section segmentation remain deferred.
+
+### Spatial audio visualizer: review-branch default
+- Enable the existing spatial visualizer for normal sequencing on this review branch; `--no-spatial-audio-visualizer` restores the before behavior. The explicit enable flag remains supported.
+- Changed runtime tuning, CLI, documentation, and regression tests; preserved the native cue logic, group qualification, existing budgets, and compatibility guards. Untagged layouts get no extra pass or spatial report. Matrices and strand effects remain deferred; ordinary layouts will not gain effects without authored groups.
+- Verified: five focused tests passed. The same 18-second comparison yielded identical effect and palette tables to the reviewed native ON source both with no flag and with explicit enable; explicit disable matched the native OFF source. An untagged layout emitted no spatial cues or report.
