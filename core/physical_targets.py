@@ -140,6 +140,7 @@ class PhysicalTargets:
         self._shared_rows = {row: frozenset(peer for _, peers in sets for peer in peers)
                              for row, sets in self.rows.items()}
         self.leaf_roots = {name: root for name, (root, _) in leaves.items()}
+        self._leaf_masks = {name: mask for name, (_, mask) in leaves.items()}
 
     def resolve(self, name: str) -> str | None:
         if name in self._canonical:
@@ -153,6 +154,10 @@ class PhysicalTargets:
             if parent is not None and parent != root:
                 return self.resolve(f"{parent}/{short}")
         return None
+
+    def node_mask(self, name: str) -> NodeMask | None:
+        """Physical nodes for one leaf; groups have no independent mask."""
+        return self._leaf_masks.get(self.resolve(name))
 
     def shared_rows(self, name: str) -> frozenset[str]:
         return self._shared_rows.get(self.resolve(name), frozenset())

@@ -122,11 +122,18 @@ def apply_vivid_style(
     keep_bed: bool = False,
     sections: list[dict] | None = None,
     features: object | None = None,
+    exclusive_note_rows: frozenset[str] = frozenset(),
 ) -> dict:
     tree = ET.parse(xsq_path)
     root = tree.getroot()
     if not keep_bed:
         _strip_bed(root)
+    note_exclusions = set(exclusive_note_rows)
+    if exclusive_note_rows and layout_path and Path(layout_path).exists():
+        from core.physical_targets import PhysicalTargets
+        physical = PhysicalTargets(layout_path)
+        for target in exclusive_note_rows:
+            note_exclusions.update(physical.shared_rows(target))
     duration = _duration_ms(root)
     song_sections = sections or _sections_from_sequence(root, duration)
     palette_index, palette_for = _palettes_for_layout(root, layout_path, song_sections, features)
@@ -143,7 +150,7 @@ def apply_vivid_style(
         if (element.attrib.get("type") or "").lower() == "timing":
             continue
         name = element.attrib.get("name") or ""
-        if kind.get(name) == "group" or is_performance_prop(name):
+        if kind.get(name) == "group" or is_performance_prop(name) or name in note_exclusions:
             continue
         ac = kind.get(name, "rgb") == "ac"
         (ac_names if ac else rgb_names).append(name)
@@ -159,7 +166,7 @@ def apply_vivid_style(
             ET.SubElement(display, "Element", {"collapsed": "0", "type": "model", "name": name, "visible": "1"})
             shown.add(name)
         for name, model_kind in kind.items():
-            if name in present or model_kind == "group" or is_performance_prop(name):
+            if name in present or model_kind == "group" or is_performance_prop(name) or name in note_exclusions:
                 continue
             element = ET.SubElement(effects_root, "Element", {"type": "model", "name": name})
             ET.SubElement(element, "EffectLayer")
@@ -173,7 +180,8 @@ def apply_vivid_style(
     beats = _beats(hits, duration)
     added += _ac_motion(effects_root, ac_names, duration, beats, palette_for)
     added += _rgb_motion(effects_root, rgb_names, rgb_by_z, duration, beats, palette_for)
-    added += _group_motion(effects_root, _chase_groups(layout_path, kind), duration, beats, song_sections, palette_for)
+    added += _group_motion(effects_root, [group for group in _chase_groups(layout_path, kind) if group not in note_exclusions],
+                           duration, beats, song_sections, palette_for)
     display = root.find("DisplayElements")
     effects_node = root.find("ElementEffects")
     if display is not None and effects_node is not None:
@@ -183,7 +191,7 @@ def apply_vivid_style(
             root.insert(list(root).index(effects_node), display)
     if layout_path and Path(layout_path).exists():
         for index, name in enumerate(models_without_effects(root, layout_path)):
-            if is_performance_prop(name):
+            if is_performance_prop(name) or name in note_exclusions:
                 continue
             start = beats[index % len(beats)] if beats else 0
             if _add_on(_vivid_layer(effects_root, name), start, min(duration, start + 140), palette_for(name, start)):
