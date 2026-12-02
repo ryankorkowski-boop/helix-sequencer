@@ -50,6 +50,20 @@ class PianoPropRoutesTest(unittest.TestCase):
         self.assertEqual(self.qualify(props,[("HX Melody Keys",names[:6]+(names[0],))],"authored"), [])
         self.assertEqual(self.qualify(props,[("HX Melody Keys",names[:6]+("All Models",))],"authored"), [])
 
+    def test_sparse_custom_grid_addresses_actual_pixels(self):
+        rows = [
+            (f"Proof Ring {i}", 0, i, {
+                "DisplayAs": "Custom", "StringType": "RGB Nodes",
+                "CustomModelCompressed": "1,0,0,0;2,30,41,2;3,22,31,3",
+                "CustomWidth": "48", "CustomHeight": "70", "Depth": "4",
+                "parm1": "48", "parm2": "70", "StartChannel": str(1 + i * 9),
+            }) for i in range(8)
+        ]
+        keys = tuple(row[0] for row in rows)
+        self.assertEqual(self.qualify(rows, [("HX Melody Keys rings", keys)])[0].keys, keys)
+        rows[0][3]["CustomModelCompressed"] = "1,0,0,0;4,30,41,2"
+        self.assertEqual(self.qualify(rows, [("HX Melody Keys rings", keys)]), [])
+
     def test_real_submodel_masks_must_be_disjoint(self):
         good = [{"name":f"Key {i}", "type":"ranges", "layout":"horizontal", "line0":str(i)} for i in range(1,9)]
         attrs = {"DisplayAs":"Vert Matrix", "StringType":"RGB Nodes", "parm1":"1", "parm2":"8", "parm3":"1"}

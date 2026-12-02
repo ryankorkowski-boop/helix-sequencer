@@ -49,6 +49,27 @@ def authored_group(name: str) -> bool:
     return norm == "hx melody keys" or norm.startswith("hx melody keys ")
 
 
+def _custom_node_count(attrs: dict[str, str]) -> int | None:
+    """A Custom grid's empty cells are geometry, not wired RGB channels."""
+    strings = attrs.get("CustomStrings", "1")
+    if strings != "1":
+        return None
+    compressed = attrs.get("CustomModelCompressed", "")
+    if compressed.strip():
+        entries = [part.split(",") for part in compressed.split(";") if part.strip()]
+        if not entries or any(len(entry) not in {3, 4} or not entry[0].strip().isdecimal() for entry in entries):
+            return None
+        ids = {int(entry[0]) for entry in entries}
+    else:
+        entries = [part.strip() for part in re.split(r"[,;|]", attrs.get("CustomModel", "")) if part.strip()]
+        if any(not entry.isdecimal() for entry in entries):
+            return None
+        ids = {int(entry) for entry in entries}
+    ids.discard(0)
+    # Unknown/gapped wiring is not silently compacted across another start channel.
+    return len(ids) if ids and max(ids) == len(ids) else None
+
+
 def _row_channels(layout: ParsedLayout, physical: PhysicalTargets, model: Model) -> set[int] | None:
     root = layout.models.get(model.parent_name or model.name)
     if root is None:
@@ -65,10 +86,10 @@ def _row_channels(layout: ParsedLayout, physical: PhysicalTargets, model: Model)
         nodes = root.strings
     elif root.is_rgb_capable() and not any(k in color for k in ("rgbw", "wrgb", "rgbww", "smart t")):
         stride = 3
-        nodes = root.total_pixels
+        nodes = _custom_node_count(attrs) if root.display_as.casefold() == "custom" else root.total_pixels
     else:
         return None
-    if nodes < 1 or nodes > 100_000:
+    if nodes is None or nodes < 1 or nodes > 100_000:
         return None
     mask = physical.node_mask(model.name)
     if mask is None or (model.is_submodel and mask < 0):
