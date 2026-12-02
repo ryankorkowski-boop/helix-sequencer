@@ -50,10 +50,11 @@ def read(path):
         raise ValueError(f'unsupported FSEQ version {b[7]}')
     if len(raw)!=channels*frames or sum(n for _,n in ranges)!=channels:
         raise ValueError(('invalid native frame sizes',path,len(raw),channels,frames,ranges))
-    assert all(0<=base<256 and base+n<=256 for base,n in ranges)
+    width=272 if max(base+n for base,n in ranges)>256 else 256
+    assert all(0<=base<width and base+n<=width for base,n in ranges)
     normalized=[]
     for i in range(frames):
-        decoded=bytearray(256);offset=i*channels
+        decoded=bytearray(width);offset=i*channels
         for base,n in ranges:
             decoded[base:base+n]=raw[offset:offset+n]
             offset+=n
@@ -63,7 +64,7 @@ def read(path):
 
 def audit(path, diagnostic=None, xsq=None):
     frames,frame_ms,ranges=read(path)
-    energized={i+1 for i in range(256) if any(r[i] for r in frames)}
+    energized={i+1 for i in range(len(frames[0])) if any(r[i] for r in frames)}
     assert not energized & UNAVAILABLE
     occupied=[sum(v>8 for v in r) for r in frames]
     group_together=0

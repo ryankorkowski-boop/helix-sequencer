@@ -9,11 +9,12 @@ MATERIALS={
     "driveway":(.068,.070,.076),"house":(.092,.11,.128),"garage":(.10,.12,.132),
     "roof":(.045,.054,.071),"frame":(.12,.14,.18),"window":(.033,.036,.054),
     "door":(.06,.064,.08),"projection":(.070,.076,.091),"wood":(.085,.059,.044),
-    "ribbon_face":(.33,.40,.48),"ribbon_edge":(.20,.25,.32),"support_cable":(.21,.24,.27),
+    "ribbon_face":(.84,.89,.96),"ribbon_edge":(.52,.73,.95),"support_cable":(.21,.24,.27),
 }
 
 VIEWS={
     "street":((-3,13,21),4,-2,960),
+    "driveway_review":((-10,10,20),18,-16,930),
     "elevated":((0,10,24),25,-27,1175),
     "overhead":((0,2,25),87,0,1150),
     "side":((0,12,24),8,-87,1100),
@@ -21,7 +22,7 @@ VIEWS={
 }
 
 
-def add_native_scene(root,target,design,*,view="street"):
+def add_native_scene(root,target,design,*,view="driveway_review"):
     """Write only view_objects: no element can render as a controller address."""
     folder=Path(target).parent
     obj=["# GP Heritage: schematic building, landscape and unpowered screen","mtllib gp_property.mtl"]
@@ -73,6 +74,9 @@ def add_native_scene(root,target,design,*,view="street"):
         surface("support_cable",a,b,(b[0],b[1]-.075,b[2]),(a[0],a[1]-.075,a[2]))
     # Preview-only ribbon tree. 16 visible sections are owner-confirmed as a
     # count, not as an electrical order. Never add a controller-model row.
+    scenery_obj=obj
+    obj=["# GP Heritage: unpowered ribbon tree preview", "mtllib gp_property.mtl"]
+    vertex_count=0
     ribbon=design["ribbon_tree"]
     assert ribbon["section_count"]==16 and ribbon["channel_addresses"] is None
     rx,ry,rz=ribbon["center"]
@@ -91,6 +95,8 @@ def add_native_scene(root,target,design,*,view="street"):
                 surface("ribbon_face" if sector%2==0 else "ribbon_edge",
                         ribbon_point(t0,angle0),ribbon_point(t0,angle1),
                         ribbon_point(t1,angle1),ribbon_point(t1,angle0))
+    (folder/"gp_ribbon_tree.obj").write_text("\n".join(obj)+"\n")
+    obj=scenery_obj
     obj_path=folder/"gp_property.obj"
     obj_path.write_text("\n".join(obj)+"\n")
     (folder/"gp_property.mtl").write_text("".join(f"newmtl {mat}\nKa {c[0]} {c[1]} {c[2]}\nKd {c[0]} {c[1]} {c[2]}\nKs 0 0 0\nillum 1\n" for mat,c in MATERIALS.items()))
@@ -99,6 +105,10 @@ def add_native_scene(root,target,design,*,view="street"):
         if node.get("DisplayAs")=="Gridlines": node.set("Active","0")
     ET.SubElement(scenery,"view_object",name="GP Property and Unpowered Projection Screen",
         DisplayAs="Mesh",ObjFile="gp_property.obj",MeshOnly="0",Brightness="100",
+        LayoutGroup="Default",Active="1",WorldPosX="640",WorldPosY="215",WorldPosZ="0",
+        ScaleX="1.0000",ScaleY="1.0000",ScaleZ="1.0000",versionNumber="7")
+    ET.SubElement(scenery,"view_object",name="GP LED Ribbon Tree (unwired visual reference)",
+        DisplayAs="Mesh",ObjFile="gp_ribbon_tree.obj",MeshOnly="0",Brightness="100",
         LayoutGroup="Default",Active="1",WorldPosX="640",WorldPosY="215",WorldPosZ="0",
         ScaleX="1.0000",ScaleY="1.0000",ScaleZ="1.0000",versionNumber="7")
     v=root.find("Viewpoints")

@@ -1,0 +1,73 @@
+{
+  "frames": 2538,
+  "frame_ms": 50,
+  "stored_ranges_zero_based": [
+    [
+      0,
+      272
+    ]
+  ],
+  "live_addresses": 221,
+  "retired_and_unresolved_energized": [],
+  "min_active": 9,
+  "median_active": 19,
+  "max_active": 85,
+  "broad_simultaneous_rises": 0,
+  "piano_frames_active": 1831,
+  "piano_mirrored_active_pairs": 3162,
+  "piano_mirrored_activation_mismatches": 0,
+  "diagnostic": null,
+  "arches_3_adjacent_before": [
+    5,
+    3,
+    4,
+    2
+  ],
+  "arches_3_adjacent_after": [
+    92,
+    85,
+    84,
+    71
+  ],
+  "ribbon_addresses_active": [
+    257,
+    258,
+    259,
+    260,
+    261,
+    262,
+    263,
+    264,
+    265,
+    266,
+    267,
+    268,
+    269,
+    270,
+    271,
+    272
+  ],
+  "piano_samples_equal": true,
+  "facade_diagnostic": {
+    "match": true,
+    "checked_cues": 126
+  },
+  "ribbon_diagnostic": {
+    "match": true,
+    "checked_cues": 32
+  },
+  "roof_white_seconds": [
+    2.75,
+    2.0
+  ],
+  "full_sequence_solid_cue_check_no_boundary_frames": {
+    "arch": {
+      "on_effect_interior_samples": 840,
+      "dark_inside_on_samples": 0
+    },
+    "ribbon": {
+      "on_effect_interior_samples": 826,
+      "dark_inside_on_samples": 0
+    }
+  }
+}

@@ -135,7 +135,7 @@ def test_facade_geometry_and_unassigned_ribbon(show):
         assert all(b-a>=16 for a,b in zip(xs,xs[1:]))
     assert design["ribbon_tree"]["section_count"]==16
     assert design["ribbon_tree"]["channel_addresses"] is None
-    obj=(show.parent/"gp_property.obj").read_text()
+    obj=(show.parent/"gp_ribbon_tree.obj").read_text()
     assert sum(line.startswith("g ribbon_preview_section_") for line in obj.splitlines())==16
     assert not any("ribbon" in m.get("name").lower() for m in rows.values())
 
@@ -159,3 +159,19 @@ def test_driveway_canes_mirror_in_place_and_ribbon_is_left():
     assert [z for _,z in NORTH_CANES] == [z for _,z in reversed(SOUTH_CANES)]
     assert all(DRIVEWAY_EDGE[0] < x < DRIVEWAY_EDGE[1] for x,_ in NORTH_CANES+SOUTH_CANES)
     assert build()["ribbon_tree"]["center"][0] < DRIVEWAY_EDGE[0]
+
+
+def test_optional_ribbon_adds_only_new_review_addresses(show,tmp_path):
+    from gp_export_preview import RIBBON_CHANNELS
+    layout=tmp_path/"xlights_rgbeffects.xml"
+    manifest=export(ROOT/"xlights_rgbeffects.xml",layout,preview_ribbon=True)
+    old=ET.parse(show).getroot()
+    after=ET.parse(layout).getroot()
+    before={int(m.get("StartChannel")):m.attrib for m in models(old)}
+    assert len(after.find("models"))==272
+    assert all(m.attrib==before[c] for m in models(after) if (c:=int(m.get("StartChannel")))<=256)
+    assert [a.attrib for a in old.find("modelGroups")]==[b.attrib for b in after.find("modelGroups")]
+    assert {c:manifest[c]["name"] for c in range(257,273)}==RIBBON_CHANNELS
+    assert all(manifest[c]["status"]=="preview_addition" for c in RIBBON_CHANNELS)
+    network=(layout.parent/"xlights_networks.xml").read_text()
+    assert 'Active="xLights Only"' in network and 'MaxChannels="272"' in network

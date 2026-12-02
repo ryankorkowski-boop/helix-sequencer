@@ -1,0 +1,111 @@
+--- a/core/effect_engine.py
++++ b/core/effect_engine.py
+@@ -2816,12 +2816,12 @@
+     return placements, phrase_end
+ 
+ 
+-def add_sweep(add_fn, pool: SequentialPool, start_ms: int, end_ms: int, label: str, hit_ms: int, reverse: bool) -> None:
++def add_sweep(add_fn, pool: SequentialPool, start_ms: int, end_ms: int, label: str, hit_ms: int, reverse: bool, *, overlap_ms: int = 40) -> None:
+     if len(pool.models) < 2:
+         return
+     order = list(reversed(pool.models)) if reverse else list(pool.models)
+     step = max(16, int((end_ms - start_ms) / max(1, len(order))))
+-    hit = max(40, min(hit_ms, max(50, step + 40)))
++    hit = max(40, min(hit_ms, max(50, step + overlap_ms)))
+     for i, model in enumerate(order):
+         st = start_ms + i * step
+         en = min(end_ms, st + hit)
+@@ -10035,6 +10035,7 @@
+     log_fn,
+     heritage_arch_handoffs: bool = False,
+     heritage_roofs: tuple[tuple[str,str,str], ...] = (),
++    heritage_ribbon: tuple[str, ...] = (),
+ ) -> tuple[list[tuple[str, int, int]], int]:
+     """
+     Lightweight "Lua-style" macro layer for common xLights script patterns:
+@@ -10108,8 +10109,8 @@
+                 if (part is None or part.label not in {"PRECHORUS", "CHORUS", "BRIDGE"}
+                         or bar_idx % 2 or start < prior_end or in_blackout(start)):
+                     continue
+-                end = min(part.end_ms, start + 800)
+-                if end - start < 800:
++                end = min(part.end_ms, start + 1600)
++                if end - start < 1000:
+                     continue
+                 # Progress across the yard and then hand back the other way.
+                 phase = cursor % (2 * len(arches))
+@@ -10123,14 +10124,31 @@
+                         placed += int(bool(add_model(name, st, en, label, eff="On", stem="other")))
+ 
+                 add_sweep(
+-                    place_arch_section, pool, start, end, "lua_transition_arch_handoff",
+-                    hit_ms=140, reverse=phase >= len(arches),
++                    place_arch_section, pool, start, end, "lua_transition_arch_build_handoff",
++                    hit_ms=560, reverse=phase >= len(arches), overlap_ms=400,
+                 )
+                 if placed > placed_before:
+                     transition_track.append((f"heritage:{pool.name}", start, end))
+                     cursor += 1
+                     prior_end = end
+ 
++    if len(heritage_ribbon) == 16:
++        for i, start in enumerate(bar_ms):
++            part = next((p for p in parts if p.start_ms <= start < p.end_ms), None)
++            if part is None or part.label not in {"PRECHORUS","CHORUS","BRIDGE"} or i%2 or in_blackout(start):
++                continue
++            stop=min(part.end_ms,start+1460)
++            if stop-start<1220:
++                continue
++            ribbon_pool=SequentialPool(name="gp_ribbon",category="line",models=list(heritage_ribbon))
++            def ribbon_placement(nm, st, en, label):
++                nonlocal placed
++                if not in_blackout(st):
++                    placed += int(bool(add_model(nm,st,en,label,eff="On",stem="other")))
++            add_sweep(ribbon_placement,ribbon_pool,start,stop,"lua_transition_ribbon_build",
++                      hit_ms=360,reverse=bool((i//2)%2),overlap_ms=270)
++            transition_track.append(("heritage:ribbon",start,stop))
++
+     if heritage_roofs:
+         # Each tuple is white, red, green. Use the existing section and bar
+         # boundaries instead of a static white bed on this AC property.
+@@ -11250,7 +11268,12 @@
+                 en_i = st_i + min_dur
+         family_key = prop_family(nm, model_category_map.get(nm))
+         parsed_model = parsed_layout.model_for(nm) if parsed_layout is not None else None
+-        if hardkor_mode:
++        # These explicit, AC-safe paths use sustained On. A palette-based
++        # effect substitution to Shimmer breaks the contiguous moving wave.
++        if label in {"lua_transition_arch_build_handoff", "lua_transition_ribbon_build"}:
++            runtime_effect = "On"
++            template_to_use = xsq.on_tpl
++        elif hardkor_mode:
+             request_key = str(eff or "On").strip().lower()
+             runtime_effect = "Ramp" if request_key == "ramp" else "On"
+             template_to_use = xsq.ramp_tpl if runtime_effect == "Ramp" else xsq.on_tpl
+@@ -12414,6 +12437,7 @@
+                           ("Roof Lower white", "Roof Lower red  c9s-3", "Roof Lower green  c9s-2"))
+             if all(model in placeable_models for bank in roof_banks for model in bank):
+                 heritage_roofs = roof_banks
++        ribbon_banks = tuple(f"GP Ribbon Section {i:02d}" for i in range(1,17))
+         lua_spans, lua_count = apply_lua_style_macros(
+             style=style,
+             pools=pools,
+@@ -12426,6 +12450,7 @@
+             heritage_arch_handoffs=(tuning.piano_prop_mode == "heritage"
+                                     and os.environ.get("HELIX_GP_ARCH_HANDOFFS") == "1"),
+             heritage_roofs=heritage_roofs,
++            heritage_ribbon=ribbon_banks if heritage_roofs and all(n in placeable_models for n in ribbon_banks) else (),
+         )
+         if lua_spans:
+             lua_track.extend(lua_spans)
+--- a/tests/test_gp_arch_handoffs.py
++++ b/tests/test_gp_arch_handoffs.py
+@@ -19,7 +19,7 @@
+     ]
+     placed = []
+     def add(name, start, end, label, **kwargs):
+-        if label == "lua_transition_arch_handoff":
++        if label == "lua_transition_arch_build_handoff":
+             placed.append((name, start, end, kwargs))
+         return True
+     apply_lua_style_macros(style=SimpleNamespace(sweep_hit_ms=120),

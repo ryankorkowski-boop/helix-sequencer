@@ -60,7 +60,7 @@ LINE_MINIS = [(16.8,12.7,2.6,1.05),(20.0,12.3,2.5,1.0),(23.1,12.2,2.65,1.03),
               (36.3,12.7,2.55,1.04),(39.5,13.0,2.50,.99),(42.8,13.5,2.60,1.03)]
 GARAGE_MINIS = [(-13.4,29.2,3.4,1.13),(-16.8,29.0,3.25,1.10),
                 (-20.1,28.5,3.45,1.16),(-23.6,28.2,3.28,1.13)]
-RIBBON_TREE = dict(center=[-39.5,0,11.0],height=6.3,radius=2.15,
+RIBBON_TREE = dict(center=[-39.5,0,8.0],height=7.4,radius=2.65,
                    section_count=16,channel_addresses=None,
                    confidence="16 circuits and left front yard owner confirmed; shape and exact footing provisional")
 

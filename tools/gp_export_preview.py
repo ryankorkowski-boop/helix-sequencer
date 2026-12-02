@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+from math import cos,sin,tau
 import xml.etree.ElementTree as ET
 
 from gp_geometry_manifest import build
@@ -13,6 +14,7 @@ WORLD_PER_FOOT=8
 X_ORIGIN=640
 Y_ORIGIN=215
 GRID_PER_FOOT=4
+RIBBON_CHANNELS=dict(enumerate((f"GP Ribbon Section {i:02d}" for i in range(1,17)),257))
 REVIEW_ONLY="GP Reserved Addresses"
 LEGACY_RGB_ARTIFACT=(164,"merRy christmas 4")
 SHAPE_FIELDS=("X2","Y2","Z2","NumPoints","PointData","cPointData","Sphere",
@@ -105,12 +107,15 @@ def inspect_footprint(models):
         start=int(m.get("StartChannel"))
         if start in by_channel: raise ValueError(f"duplicate address {start}")
         by_channel[start]=m.get("name")
-    if set(by_channel)!=set(range(1,257)):
-        raise ValueError("expected exactly the original 256 numerical slots")
+    count=len(by_channel)
+    if count not in (256,272) or set(by_channel)!=set(range(1,count+1)):
+        raise ValueError("expected original 256 slots, optionally followed by 16 review slots")
+    if count==272 and {k:v for k,v in by_channel.items() if k>256}!=RIBBON_CHANNELS:
+        raise ValueError("unexpected preview ribbon assignment")
     return by_channel
 
 
-def export(source,target, *, documents=True):
+def export(source,target, *, documents=True, preview_ribbon=False):
     source=Path(source);target=Path(target)
     if source.resolve()==target.resolve():
         raise ValueError("Refusing to overwrite original")
@@ -148,7 +153,31 @@ def export(source,target, *, documents=True):
             reconstructed_string_type=m.get("StringType"),status=status,
             confidence=design["bindings"].get(ch,{}).get("confidence"),
             bulbs_on_same_circuit=pixel_stats.get(ch))
-    assert inspect_footprint(models)==before
+    if preview_ribbon:
+        # Review-only bank. Never consumes one of the unresolved historical
+        # 225–256 addresses and never alters the canonical 256 export.
+        d=design["ribbon_tree"]
+        x,y,z=d["center"]
+        for channel,name in RIBBON_CHANNELS.items():
+            tier,sector=divmod(channel-257,4)
+            points=[]
+            for i in range(29):
+                t=tier*.246+.022+i*.21/28
+                angle=tau*(sector/4+i*.233/28+tier*.045)
+                radius=max(.14,d["radius"]*(1-t))
+                for side in (0,.095,.19):
+                    points.append((x+radius*cos(angle),y+.13+d["height"]*t+side,z+radius*sin(angle)))
+            m=ET.SubElement(root.find("models"),"model",name=name,StartChannel=str(channel),
+                            StringType="Single Color Intensity",CustomColor="#62BDFF",Antialias="1")
+            bulbs=custom_model(m,points)
+            m.set("PixelSize","3")
+            models.append(m)
+            manifest[channel]=dict(name=name,status="preview_addition",
+                                   reconstructed_string_type=m.get("StringType"),
+                                   confidence="new preview slot, not legacy wiring",bulbs_on_same_circuit=bulbs)
+        d["preview_channel_addresses"]=list(RIBBON_CHANNELS)
+    expected={**before,**(RIBBON_CHANNELS if preview_ribbon else {})}
+    assert inspect_footprint(models)==expected
     assert original_groups=={g.get('name'): dict(g.attrib) for g in root.find("modelGroups")}
     assert all(m.get("StringType").startswith("Single Color ") for m in models)
     target.parent.mkdir(parents=True,exist_ok=True)
@@ -160,7 +189,8 @@ def export(source,target, *, documents=True):
     if documents:
         # Null transport is intentional: no real controller side effects or guessed
         # LOR units. Absolute slot identity is the portable channel contract.
-        NET='<Networks computer="" GlobalFPPProxy=""><Controller Type="Null" Name="GP Heritage preview only" Active="xLights Only" Id="1" AutoSize="FALSE"><network NetworkType="NULL" ComPort="NotConnected" BaudRate="n/a" MaxChannels="256" /></Controller></Networks>'
+        channels=len(expected)
+        NET=f'<Networks computer="" GlobalFPPProxy=""><Controller Type="Null" Name="GP Heritage preview only" Active="xLights Only" Id="1" AutoSize="FALSE"><network NetworkType="NULL" ComPort="NotConnected" BaudRate="n/a" MaxChannels="{channels}" /></Controller></Networks>'
         (target.parent/'xlights_networks.xml').write_text('<?xml version="1.0" encoding="utf-8"?>\n'+NET+'\n')
         for name, data in [
           ("gp_geometry.json",design),
@@ -173,4 +203,5 @@ def export(source,target, *, documents=True):
 if __name__=="__main__":
     p=argparse.ArgumentParser()
     p.add_argument("source",type=Path);p.add_argument("target",type=Path)
-    a=p.parse_args();export(a.source,a.target)
+    p.add_argument("--preview-ribbon",action="store_true")
+    a=p.parse_args();export(a.source,a.target,preview_ribbon=a.preview_ribbon)

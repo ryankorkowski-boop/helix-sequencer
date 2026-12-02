@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import xml.etree.ElementTree as ET
 
-from gp_export_preview import inspect_footprint
+from gp_export_preview import inspect_footprint, RIBBON_CHANNELS
 from gp_perimeter_geometry import ARCHES, GROUPS, RETIRED
 
 # These circuits are not eligible for new choreography until individually proven.
@@ -87,6 +87,15 @@ def prepare(source_template, layout, destination, audio=None, diagnostic=None):
                     cue(int(m.get("StartChannel")),0,3000)
             for _,channels in GROUPS.values():
                 cue(channels[0],0,3000)
+            for bank in ARCHES:
+                for ch in bank:
+                    cue(ch,0,3000)
+        elif diagnostic=="ribbon":
+            assert all(name in names.values() for name in RIBBON_CHANNELS.values()), "export with preview ribbon first"
+            for i,ch in enumerate(RIBBON_CHANNELS):
+                cue(ch,100+i*100,300+i*100)
+            for ch in RIBBON_CHANNELS:
+                cue(ch,2250,2900)
         elif diagnostic=="placement":
             for ch in range(1,225):
                 if ch not in UNAVAILABLE: cue(ch,0,3000)
@@ -160,5 +169,5 @@ def safe_sequence(source,layout,target,audio,*,heritage_roof_colors=False):
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("source_template");p.add_argument("layout")
     p.add_argument("destination");p.add_argument("--audio")
-    p.add_argument("--diagnostic",choices=["perimeter","mega-arches","candy","placement","facade"])
+    p.add_argument("--diagnostic",choices=["perimeter","mega-arches","candy","placement","facade","ribbon"])
     a=p.parse_args();prepare(a.source_template,a.layout,a.destination,a.audio,a.diagnostic)
