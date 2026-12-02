@@ -49,7 +49,10 @@ def _bed_palette_index(root: ET.Element) -> str:
     return str(len(list(palettes)) - 1)
 
 
-def apply_musical_bed(xsq_path: Path, duration_ms: int, section_energy: float = 0.45) -> dict:
+def apply_musical_bed(
+    xsq_path: Path, duration_ms: int, section_energy: float = 0.45, *,
+    exclusive_note_rows: frozenset[str] = frozenset(),
+) -> dict:
     tree = ET.parse(xsq_path)
     root = tree.getroot()
     effects_root = root.find("./ElementEffects")
@@ -60,7 +63,8 @@ def apply_musical_bed(xsq_path: Path, duration_ms: int, section_energy: float = 
     beds = 0
     models = 0
     for element in effects_root.findall("Element"):
-        if (element.attrib.get("type") or "").lower() in {"timing", "modelgroup"}:
+        if ((element.attrib.get("type") or "").lower() in {"timing", "modelgroup"}
+                or element.attrib.get("name") in exclusive_note_rows):
             continue
         layers = element.findall("EffectLayer")
         if not layers:

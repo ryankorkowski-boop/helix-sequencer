@@ -31,6 +31,7 @@ from core import birdsong_engine
 from core import lyric_interpreter
 from core import model_parser as xmp
 from core import orchestration_balance as balance
+from core import piano_prop_routes as melody_props
 from core.physical_targets import PhysicalTargets, physical_placement_block
 from core import polish as sequence_polish
 from core import rhythm_intelligence as ri
@@ -172,6 +173,7 @@ class RuntimeTuning:
     cane_focus: float = 1.0
     flash_guard: float = 0.80
     keyboard_mix: float = 1.0
+    piano_prop_mode: str = "auto"
     require_keyboard_source_ownership: bool = False
     keyboard_ownership_threshold: float = 0.7
     model_overrides: dict[str, str | list[str]] | None = None
@@ -10997,6 +10999,21 @@ def run_variant(
         native_phoneme: bool = False,
     ) -> bool:
         nonlocal total
+        # Preserve selective note contrast. Don't write a wide group wash
+        # over an independently addressed active key, even in a different
+        # lane; manually authored template content isn't changed here.
+        if physical_targets is not None and source_label != melody_props.LABEL:
+            leaves = physical_targets.members.get(nm, ())
+            protected = physical_targets.shared_rows(nm).intersection(melody_route_targets)
+            if nm in melody_route_targets and active_melody_key_spans:
+                reject_effect(nm, start_ms, end_ms, effect_name, layer_key, "named melody key belongs to the pitch lane")
+                return False
+            if (len(leaves) > 1 or len(protected - {nm}) > 1) and any(
+                overlaps_window(start_ms, end_ms, active_melody_key_spans.get(peer, []))
+                for peer in protected
+            ):
+                reject_effect(nm, start_ms, end_ms, effect_name, layer_key, "group wash would obscure an active melody key")
+                return False
         if nm in phoneme_owned_targets and not native_phoneme:
             reject_effect(nm, start_ms, end_ms, effect_name, layer_key,
                           "native mouth channels are owned exclusively by validated phoneme cues")
@@ -11058,6 +11075,8 @@ def run_variant(
         layer_el = base.reserve_effect_layer(
             layers, xsq.elements, nm, layer_key, auto_layer_names[layer_key], base.ensure_layer)
         xml_effect = base.add_effect(layer_el, st_i, en_i, effect_name, template_to_use)
+        if source_label == melody_props.LABEL:
+            xml_effect.set("source", "HelixPianoPropRoute")
         timeline.add(
             layer_key,
             TimelineEntry(
@@ -11093,6 +11112,8 @@ def run_variant(
             physical_targets = PhysicalTargets(active_layout_file)
         except Exception as exc:
             log(f"[WARN] Physical target index skipped: {exc!r}")
+    active_melody_key_spans: dict[str, list[tuple[int, int]]] = {}
+    melody_route_targets: set[str] = set()
     overlay_buckets: dict[int, int] = {}
     flash_buckets: dict[int, int] = {}
 
@@ -11351,6 +11372,80 @@ def run_variant(
         global_flash_prob = min(global_flash_prob, 0.16 if focused_mode else 0.24)
 
     log("[4/8] Placing effects")
+    authored_melody_routes = []
+    placed_melody_effects = []
+    if (style.family == "v27" and not hardkor_mode and parsed_layout and physical_targets
+            and keyboard_mix > 0 and tuning.piano_prop_mode != "off"):
+        authored_melody_routes = melody_props.discover_melody_routes(
+            parsed_layout, physical_targets, placeable_models,
+            mode=tuning.piano_prop_mode,
+            allows=lambda name: balance.allows_piano_overlay(name, layout_has_piano=layout_has_piano),
+        )
+    if authored_melody_routes:
+        melody_route_targets.update(target for route in authored_melody_routes for target in (*route.keys, *route.mirror))
+        # Relative pitch strength alone is not a source-identification signal.
+        # Demand an audible harmonic peak across at least two analysis frames.
+        # Dedicated keyboard props can require existing source ownership.
+        frames = harmonic.times_s
+        score = harmonic.cqt_mag
+        absolute_floor = max(1e-6, 0.015 * float(np.percentile(score.max(axis=0), 85))) if score.size else math.inf
+
+        def is_eligible_melody(event: NoteEvent, pitch: int) -> bool:
+            if (layout_has_piano or tuning.require_keyboard_source_ownership):
+                owner = event.source_owner or {}
+                if (owner.get("performer") != "keyboardist"
+                        or owner.get("origin") not in {"detected", "estimated"}
+                        or float(owner.get("confidence", 0.0)) < tuning.keyboard_ownership_threshold):
+                    return False
+            band = pitch - harmonic.base_midi
+            if not score.size or not 0 <= band < score.shape[0]:
+                return False
+            idx = int(np.searchsorted(frames, event.start_ms / 1000.0))
+            a, b = max(0, idx - 1), min(score.shape[1], idx + 3)
+            if b - a < 2:
+                return False
+            window = score[:, a:b]
+            local = window[max(0, band - 1):band + 2].max(axis=0)
+            max_band = window.max(axis=0)
+            center = np.median(window, axis=0)
+            active = (local >= absolute_floor) & (local >= max_band * 0.32) & (local > center * 2.6)
+            return int(np.count_nonzero(active)) >= 2
+
+        timing = xsq.root.findtext("head/sequenceTiming") or "50"
+        frame_match = re.search(r"\d+", timing)
+        frame_ms = int(frame_match.group()) if frame_match else 50
+        fade_intents = melody_props.key_effects(
+            keyboard_note_events, authored_melody_routes,
+            song_length_ms=song_length_ms, frame_ms=frame_ms,
+            eligible=is_eligible_melody, in_blackout=in_blackout,
+            max_polyphony=style.polyphony, intensity=min(1.3, keyboard_mix),
+        )
+        for hit in fade_intents:
+            # Use native xLights On intensity, not RGB animation for AC rows.
+            # Same exact MIDI clock on both mirrored banks and all chord keys.
+            family = parsed_layout.models[hit.target]
+            if family.is_single_color():
+                color = "#FFFFFF"  # xLights intensity instructs the physical AC circuit.
+            else:
+                catalog = ("#FFC475", "#72D6F4", "#C58CFF", "#84DAB0")
+                color = catalog[hit.note % len(catalog)]
+            tpl = base.EffectTemplate(
+                settings=f"E_TEXTCTRL_Eff_On_Start={hit.level_start},E_TEXTCTRL_Eff_On_End={hit.level_end}",
+                palette=f"C_BUTTON_Palette1={color},C_CHECKBOX_Palette1=1",
+            )
+            if attempt_place_effect(
+                nm=hit.target, layer_key="motion",
+                start_ms=hit.start_ms, end_ms=hit.end_ms,
+                effect_name="On", template_to_use=tpl,
+                stem_priority=max(priorities.values()) + 1,
+                source_label=melody_props.LABEL, minimum_duration_ms=frame_ms,
+            ):
+                stats.bump(melody_props.LABEL)
+                placed_melody_effects.append(hit)
+                active_melody_key_spans.setdefault(hit.target, []).append((hit.start_ms, hit.end_ms))
+                if hit.phase == "hold":
+                    keyboard_track.append((f"MIDI {hit.note} / {hit.route}", hit.start_ms, hit.end_ms))
+        log(f"Independent melody keys: routes={len(authored_melody_routes)} accepted={len(placed_melody_effects)} exact-frame On effects")
     if ramp_ok and not hardkor_mode:
         for part in parts:
             if part.label in {"PRECHORUS", "BRIDGE"}:
@@ -11828,21 +11923,22 @@ def run_variant(
             piano_track=piano_track,
             sweep_track=sweep_track,
         )
-        place_piano_lights(
-            style=style,
-            note_events=note_events,
-            pools=pools,
-            kicks=kicks,
-            snares=snares,
-            hats=hats,
-            bass_peaks=bass_peaks,
-            vocal_peaks=vocal_peaks,
-            ramp_ok=ramp_ok,
-            ramp_tpl=xsq.ramp_tpl,
-            add_model=add_model,
-            in_blackout=in_blackout,
-            keyboard_track=keyboard_track,
-        )
+        if not authored_melody_routes:
+            place_piano_lights(
+                style=style,
+                note_events=note_events,
+                pools=pools,
+                kicks=kicks,
+                snares=snares,
+                hats=hats,
+                bass_peaks=bass_peaks,
+                vocal_peaks=vocal_peaks,
+                ramp_ok=ramp_ok,
+                ramp_tpl=xsq.ramp_tpl,
+                add_model=add_model,
+                in_blackout=in_blackout,
+                keyboard_track=keyboard_track,
+            )
     elif style.placement_mode == "mapped_essentials":
         place_mapped_essentials(
             style=style,
@@ -12021,7 +12117,7 @@ def run_variant(
         cap = 0.24 if style.placement_mode == "showcase_stems" else 0.34 if style.placement_mode == "showcase_arc" else 0.38
         spatial_keyboard_mix = min(spatial_keyboard_mix, cap)
 
-    if style.keyboard_overlay:
+    if style.keyboard_overlay and not authored_melody_routes:
         player_piano_mix = base.clamp((0.54 if focused_mode else max(0.40, keyboard_mix * 0.72)) * other_priority_gain, 0.0, 2.0)
         if style.family == "v22":
             player_piano_mix = min(player_piano_mix, 0.34)
@@ -12047,7 +12143,7 @@ def run_variant(
         if player_piano_placed:
             log(f"Player piano sequence placed: {player_piano_placed} effects on {choose_player_piano_pool(pools).name}")
 
-    spatial_keyboard_placed = place_spatial_keyboard_routes(
+    spatial_keyboard_placed = 0 if authored_melody_routes else place_spatial_keyboard_routes(
         style=keyboard_style,
         note_events=keyboard_note_events,
         routes=keyboard_routes,
@@ -12062,7 +12158,7 @@ def run_variant(
     if spatial_keyboard_placed:
         log(f"Spatial keyboard routes placed: {spatial_keyboard_placed} effects across {len(keyboard_routes)} lanes")
 
-    if style.keyboard_overlay and keyboard_lane:
+    if style.keyboard_overlay and keyboard_lane and not authored_melody_routes:
         effective_keyboard_mix = keyboard_mix
         if premium_mode:
             effective_keyboard_mix = min(effective_keyboard_mix, 0.34)
@@ -12826,7 +12922,15 @@ def run_variant(
             "preview": sorted(used_targets)[:30],
         },
         "pools": [{"name": pool.name, "category": pool.category, "count": len(pool.models)} for pool in pools],
-        "keyboard_lane_count": len(keyboard_lane),
+        "keyboard_lane_count": sum(len(route.keys) for route in authored_melody_routes) if authored_melody_routes else len(keyboard_lane),
+        "piano_prop_routes": {
+            "mode": tuning.piano_prop_mode,
+            "routes": [{"name": route.name, "order": route.order, "keys": list(route.keys), "mirror": list(route.mirror)}
+                       for route in authored_melody_routes],
+            "accepted_effects": len(placed_melody_effects),
+            "note_holds": sum(hit.phase == "hold" for hit in placed_melody_effects),
+            "source_attribution": "generic harmonic pitch; dedicated performer source ownership required",
+        },
         "parts": [{"label": part.label, "start_ms": part.start_ms, "end_ms": part.end_ms} for part in parts],
         "youtube_show_summary": show_direction_summary,
         "placements": stats.counts,
@@ -12958,7 +13062,9 @@ def run_variant(
             energy = float(np.clip(np.mean(audio.rms01), 0.0, 1.0))
         except Exception:
             energy = 0.45
-        bed = apply_musical_bed(out_path, max(1000, int(audio.dur_s * 1000)), energy)
+        note_rows = frozenset(melody_route_targets) if placed_melody_effects else frozenset()
+        bed = apply_musical_bed(out_path, max(1000, int(audio.dur_s * 1000)), energy,
+                                exclusive_note_rows=note_rows)
         log(f"Musical bed: models={bed['models']} gaps={bed['beds']} level={bed.get('level')}")
     except Exception as exc:
         log(f"Musical bed skipped: {exc!r}")
@@ -12980,6 +13086,7 @@ def run_variant(
                 active_layout_file,
                 keep_bed=os.environ.get("HELIX_MUSICAL_BED", "0") == "1",
                 sections=song_sections,
+                exclusive_note_rows=frozenset(melody_route_targets) if placed_melody_effects else frozenset(),
             )
             log(f"Vivid style: ac={vivid['ac_models']} rgb={vivid['rgb_models']} added={vivid['added']} bed_kept={vivid['bed_kept']}")
     except Exception as exc:
@@ -13050,6 +13157,8 @@ def parse_args(style: VariantStyle, argv: list[str] | None = None) -> argparse.N
     parser.add_argument("--cane-focus", type=float, dest="cane_focus", help="Prioritize canes/note-like lanes")
     parser.add_argument("--flash-guard", type=float, dest="flash_guard", help="Reduce all-house/all-group flash behavior")
     parser.add_argument("--keyboard-mix", type=float, dest="keyboard_mix", help="Polyphonic keyboard intensity")
+    parser.add_argument("--piano-prop-mode", choices=("auto", "authored", "heritage", "off"), default="auto",
+                        help="Independently addressed note routes; off retains the preceding placement path")
     parser.add_argument("--model-overrides-file", dest="model_overrides_file", help="Optional JSON file for group/model mapping overrides")
     parser.add_argument("--layout-file", dest="layout_file", help="xLights layout XML/XBKP for spatial routing")
     parser.add_argument("--power-metadata-file", dest="power_metadata_file", help="Optional JSON file with circuit and prop power metadata")
@@ -13249,6 +13358,7 @@ def main_for(version: str, argv: list[str] | None = None) -> None:
         cane_focus=float(args.cane_focus if args.cane_focus is not None else 1.0),
         flash_guard=float(args.flash_guard if args.flash_guard is not None else 0.80),
         keyboard_mix=float(args.keyboard_mix if args.keyboard_mix is not None else 1.0),
+        piano_prop_mode=args.piano_prop_mode,
         model_overrides=overrides_payload,
         use_moises=bool(args.use_moises),
         moises_api_key=(moises_key if moises_key else None),
