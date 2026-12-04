@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from typing import Any, Iterable, Mapping
 
 from core.sequence_context import SequenceContext, clamp01
@@ -174,6 +174,36 @@ def _layer_name(role: str, slot: int) -> str:
     return f"{role}_{slot:02d}"
 
 
+def _free_slot(role: str, active: Iterable["LayeredEffect"], exclude: "LayeredEffect | None" = None) -> int:
+    """Lowest slot whose layer name no overlapping effect already uses.
+
+    A native xLights layer cannot hold two effects at the same time, so a
+    role slot is only reusable once its previous effect has ended.
+    """
+    taken = {
+        effect.layer_name
+        for effect in active
+        if effect is not exclude
+    }
+    slot = 1
+    while _layer_name(role.lower(), slot) in taken:
+        slot += 1
+    return slot
+
+
+def _without_layer_collision(effect: "LayeredEffect", placed: list["LayeredEffect"], exclude: "LayeredEffect") -> "LayeredEffect":
+    """Move a widened effect to a free slot if its span now hits a same-named layer."""
+    clashing = [
+        other
+        for other in placed
+        if other is not exclude and other.overlaps(effect)
+    ]
+    if all(other.layer_name != effect.layer_name for other in clashing):
+        return effect
+    slot = _free_slot(effect.layer_role, clashing)
+    return replace(effect, layer_name=_layer_name(effect.layer_role, slot))
+
+
 def _make_layered(candidate: EffectCandidate, context: SequenceContext | None, slot: int) -> LayeredEffect:
     role = candidate.layer.lower()
     priority = candidate.normalized_priority(context)
@@ -243,7 +273,7 @@ def build_layering_plan(
     for candidate in candidates:
         active = [effect for effect in layered if effect.overlaps(candidate)]
         if len(active) < layer_cap:
-            slot = 1 + sum(1 for effect in active if effect.layer_role == candidate.layer.lower())
+            slot = _free_slot(candidate.layer, active)
             placed = _make_layered(candidate, context, slot)
             layered.append(placed)
             logs.append({"action": "layered", "model": candidate.model, "effect": candidate.effect, "layer": placed.layer_name})
@@ -252,7 +282,13 @@ def build_layering_plan(
         target = min(active, key=lambda effect: (effect.priority, effect.intensity, effect.layer_name))
         candidate_priority = candidate.normalized_priority(context)
         if candidate_priority >= target.priority:
-            replacement = _make_layered(candidate, context, int(target.layer_name.rsplit("_", 1)[-1]))
+            slot = int(target.layer_name.rsplit("_", 1)[-1])
+            if any(
+                effect is not target and effect.layer_name == _layer_name(candidate.layer.lower(), slot)
+                for effect in active
+            ):
+                slot = _free_slot(candidate.layer, active, exclude=target)
+            replacement = _make_layered(candidate, context, slot)
             replacement = _composite_into(replacement, EffectCandidate(
                 model=target.model,
                 effect=target.effect,
@@ -264,6 +300,7 @@ def build_layering_plan(
                 priority=target.priority,
                 parameters=target.parameters,
             ), context)
+            replacement = _without_layer_collision(replacement, layered, target)
             idx = layered.index(target)
             layered[idx] = replacement
             logs.append(
@@ -277,7 +314,7 @@ def build_layering_plan(
             )
         else:
             idx = layered.index(target)
-            layered[idx] = _composite_into(target, candidate, context)
+            layered[idx] = _without_layer_collision(_composite_into(target, candidate, context), layered, target)
             logs.append(
                 {
                     "action": "composited",
