@@ -6,17 +6,30 @@ from collections import Counter
 from typing import Callable, Mapping, Sequence
 
 from helix_viz.composition import LAYER_NAMES, LAYER_ORDER, VizEffect
+from helix_viz.value_curves import custom_value_curve
+
+# xLights colour-panel brightness slider range (100 = unchanged).
+BRIGHTNESS_MAX = 400.0
 
 PaletteRegistrar = Callable[[ET.Element, str], str]
 
 
-def palette_text(colors: Sequence[str], brightness: int = 100) -> str:
+def palette_text(
+    colors: Sequence[str],
+    brightness: int = 100,
+    brightness_curve: Sequence[tuple[float, float]] | None = None,
+) -> str:
     parts: list[str] = []
     for i, color in enumerate(colors[:8], start=1):
         parts.append(f"C_BUTTON_Palette{i}={color}")
         parts.append(f"C_CHECKBOX_Palette{i}=1")
     if int(brightness) != 100:
         parts.append(f"C_SLIDER_Brightness={int(brightness)}")
+    if brightness_curve:
+        # y is brightness as a fraction of 100%; the curve is normalised to 0..400.
+        scale = 100.0 / BRIGHTNESS_MAX
+        pts = [(float(x), round(min(1.0, max(0.0, float(y) * scale)), 4)) for x, y in brightness_curve]
+        parts.append(custom_value_curve("Brightness", pts, 0.0, BRIGHTNESS_MAX, prefix="C"))
     return ",".join(parts)
 
 
@@ -116,7 +129,7 @@ def apply_effects(
             continue
         layers = ensure_viz_layers(element, position)
         for eff in sorted(by_model[model], key=lambda e: (LAYER_ORDER.index(e.layer), e.start_ms)):
-            text = palette_text(eff.palette, eff.brightness)
+            text = palette_text(eff.palette, eff.brightness, eff.brightness_curve)
             if text not in palette_cache:
                 palette_cache[text] = register(root, text)
             node = ET.SubElement(layers[eff.layer], "Effect")

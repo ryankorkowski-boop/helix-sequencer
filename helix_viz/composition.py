@@ -46,6 +46,11 @@ class VizEffect:
     palette: tuple[str, ...]
     brightness: int = 100
     strength: float = 1.0
+    # Optional effect brightness envelope (x 0..1 over the effect, y = brightness
+    # 0..1 where 1 = 100%). Written as the palette's C_VALUECURVE_Brightness,
+    # which xLights applies on any layer (On_Transparency is ignored when the
+    # effect is the only thing rendering on a model, so it cannot carry a level).
+    brightness_curve: tuple[tuple[float, float], ...] | None = None
 
     def shifted(self, delta_ms: int) -> "VizEffect":
         return replace(self, start_ms=self.start_ms + delta_ms, end_ms=self.end_ms + delta_ms)

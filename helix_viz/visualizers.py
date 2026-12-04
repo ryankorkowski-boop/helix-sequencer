@@ -8,9 +8,10 @@ effect for the *in-model* structure, driven by custom value curves:
 =============  =======================================  =========================================
 visualizer     scene level (across models)              in-model (native effect + value curve)
 =============  =======================================  =========================================
-spectrum       low bands on low models, highs up top    Fill Up, Fill_Position = stacked mel meter,
-                                                        palette gradient base->tip (tall models);
-                                                        On, On_Transparency = band level (others)
+spectrum       low bands on low models, highs up top    Colour Wash + palette brightness curve =
+                                                        stacked mel meter, distance-delayed (tall);
+                                                        On + palette brightness curve = band level
+                                                        (others; local-contrast, slow attack)
 dna            phase offset along the path              Spirals, 2-colour palette = two strands,
                                                         Thickness value curve = low-band energy
 bloom          distance wave from a focal point         Shockwave from the base (tall models);
@@ -27,7 +28,7 @@ from typing import Sequence
 
 import numpy as np
 
-from audio.mel_features import MelFeatures, section_at
+from audio.mel_features import MelFeatures, alpha_from_time_constant, ema_attack_release, section_at
 from helix_spatial.audio_mapping import chroma_to_hue, frequency_to_hue, hex_color
 from helix_viz.composition import (
     DNA_TREE_SECTIONS,
@@ -49,6 +50,44 @@ class Segment:
     start_s: float
     end_s: float
     section: str
+
+
+def local_contrast(x: np.ndarray, fps: float, window_s: float = 4.0, min_span: float = 0.15) -> np.ndarray:
+    """Rolling min/max normalisation of a 0..1 level (Lawson-style gain follower).
+
+    Song-wide normalised mel levels stay high and flat through a dense mix, so
+    a value curve built on them barely moves. Re-normalising against the
+    level's own recent floor and ceiling restores beat- and phrase-scale
+    movement. ``min_span`` keeps quiet, flat passages from being amplified
+    into noise. Deterministic (pure numpy/scipy filters).
+    """
+    from scipy.ndimage import maximum_filter1d, minimum_filter1d, uniform_filter1d
+
+    x = np.asarray(x, dtype=float)
+    if x.size < 3:
+        return np.clip(x, 0.0, 1.0)
+    w = max(3, int(round(window_s * fps)))
+    lo = uniform_filter1d(minimum_filter1d(x, w, mode="nearest"), w, mode="nearest")
+    hi = uniform_filter1d(maximum_filter1d(x, w, mode="nearest"), w, mode="nearest")
+    span = np.maximum(hi - lo, float(min_span))
+    return np.clip((x - lo) / span, 0.0, 1.0)
+
+
+def smooth_level(x: np.ndarray, fps: float, attack_ms: float, release_ms: float) -> np.ndarray:
+    frame_ms = 1000.0 / max(1e-6, fps)
+    return ema_attack_release(
+        np.asarray(x, dtype=float),
+        alpha_from_time_constant(attack_ms, frame_ms),
+        alpha_from_time_constant(release_ms, frame_ms),
+    )
+
+
+def delayed(x: np.ndarray, fps: float, delay_s: float) -> np.ndarray:
+    """Shift a level later in time (distance-wave arrival), holding the first value."""
+    n = int(round(max(0.0, delay_s) * fps))
+    if n <= 0:
+        return x
+    return np.concatenate([np.full(n, x[0]), x[:-n]]) if n < len(x) else np.full(len(x), x[0])
 
 
 def _snap(t: float, beats: np.ndarray, tol: float = 0.3) -> float:
@@ -150,48 +189,60 @@ def _segments_for(tgt: VizTarget, features: MelFeatures, cfg: SpatialVizConfig, 
 def plan_spectrum(targets: Sequence[VizTarget], features: MelFeatures, cfg: SpatialVizConfig, segments: SegmentMap | None = None) -> list[VizEffect]:
     scale = section_scale_curve(features.times_s, features.sections)
     bands = features.bands_smooth
+    fps = float(features.fps)
     stacked = np.clip(bands.mean(axis=0), 0.0, 1.0) ** 0.8
+    # Tall models: a meter on brightness, staggered by distance (a travelling
+    # wave) so the trees do not all rise on the same frame.
+    meter = smooth_level(local_contrast(stacked, fps, cfg.meter_window_s), fps, 60.0, 380.0)
     floor = float(cfg.bed_floor)
+    ceiling = float(max(cfg.bed_max, floor))
     use_hue = "hue" in cfg.modes
     out: list[VizEffect] = []
+    band_cache: dict[float, np.ndarray] = {}
     for tgt in targets:
         if tgt.tall:
-            level = floor + (1.0 - floor) * stacked * scale
+            dyn = delayed(meter, fps, 0.35 * tgt.distance01)
+            level = 0.18 + 0.72 * (0.15 * stacked + 0.85 * dyn) * scale
         else:
-            per_model = _band_at_height(bands, tgt.height01)
-            level = floor + (1.0 - floor) * per_model * scale
+            key = round(float(tgt.height01), 3)
+            if key not in band_cache:
+                per_model = _band_at_height(bands, tgt.height01)
+                # The bed breathes (slow attack/release) rather than pulsing on
+                # every beat across the layout (the "everything pulses" regression).
+                slow = smooth_level(local_contrast(per_model, fps, cfg.contrast_window_s), fps, 120.0, 600.0)
+                band_cache[key] = 0.35 * per_model + 0.65 * slow
+            level = floor + (ceiling - floor) * band_cache[key] * scale
         for seg in _segments_for(tgt, features, cfg, segments):
             hue = segment_hue(features, seg, use_hue)
             pts = _curve(features, seg, np.clip(level, 0.0, 1.0), cfg.vc_max_points)
             if tgt.tall:
+                # Fill + Fill_Position was the first choice for an in-model meter,
+                # but stock xLights 2026.18 headless renders Fill at 100% whatever
+                # the position (slider or value curve), so the meter never moved.
+                # Colour Wash + the palette brightness curve renders reliably.
                 settings = ",".join([
-                    "E_CHECKBOX_Fill_Color_Time=0",
-                    "E_CHECKBOX_Fill_Offset_In_Pixels=0",
-                    "E_CHECKBOX_Fill_Wrap=0",
-                    "E_CHOICE_Fill_Direction=Up",
-                    "E_SLIDER_Fill_Band_Size=0",
-                    "E_SLIDER_Fill_Offset=0",
-                    "E_SLIDER_Fill_Position=50",
-                    custom_value_curve("Fill_Position", pts, 0.0, 100.0),
-                    "E_SLIDER_Fill_Skip_Size=0",
+                    "E_CHECKBOX_ColorWash_CircularPalette=1",
+                    "E_CHECKBOX_ColorWash_HFade=0",
+                    "E_CHECKBOX_ColorWash_ReverseFades=0",
+                    "E_CHECKBOX_ColorWash_Shimmer=0",
+                    "E_CHECKBOX_ColorWash_VFade=0",
+                    "E_TEXTCTRL_ColorWash_Cycles=1.0",
                     "T_CHOICE_LayerMethod=Normal",
                 ])
                 palette = (hex_color(hue), hex_color(hue + 0.12), hex_color(hue + 0.25), hex_color(hue + 0.38))
-                name = "Fill"
+                out.append(VizEffect(tgt.name, "bed", "spectrum", _ms(seg.start_s), _ms(seg.end_s), "Color Wash", settings, palette,
+                                     brightness_curve=tuple(pts)))
             else:
-                trans = [(x, round(1.0 - y, 3)) for x, y in pts]
                 settings = ",".join([
                     "E_CHECKBOX_On_Shimmer=0",
                     "E_TEXTCTRL_Eff_On_End=100",
                     "E_TEXTCTRL_Eff_On_Start=100",
                     "E_TEXTCTRL_On_Cycles=1.0",
-                    "E_SLIDER_On_Transparency=0",
-                    custom_value_curve("On_Transparency", trans, 0.0, 100.0),
                     "T_CHOICE_LayerMethod=Normal",
                 ])
                 palette = (hex_color(hue + 0.45 * tgt.height01),)
-                name = "On"
-            out.append(VizEffect(tgt.name, "bed", "spectrum", _ms(seg.start_s), _ms(seg.end_s), name, settings, palette))
+                out.append(VizEffect(tgt.name, "bed", "spectrum", _ms(seg.start_s), _ms(seg.end_s), "On", settings, palette,
+                                     brightness_curve=tuple(pts)))
     return out
 
 
@@ -208,6 +259,7 @@ def _band_at_height(bands: np.ndarray, height01: float) -> np.ndarray:
 def plan_dna(targets: Sequence[VizTarget], features: MelFeatures, cfg: SpatialVizConfig, segments: SegmentMap | None = None) -> list[VizEffect]:
     bands = features.bands_smooth
     low = np.clip(bands[: max(1, bands.shape[0] // 3)].mean(axis=0), 0.0, 1.0)
+    low = smooth_level(local_contrast(low, float(features.fps), cfg.meter_window_s), float(features.fps), 20.0, 220.0)
     scale = section_scale_curve(features.times_s, features.sections)
     tempo = float(features.tempo_bpm) if features.tempo_bpm > 30 else 110.0
     use_hue = "hue" in cfg.modes
@@ -224,7 +276,7 @@ def plan_dna(targets: Sequence[VizTarget], features: MelFeatures, cfg: SpatialVi
                 continue
             seg_len = seg.end_s - seg.start_s
             cycles = float(np.clip(tempo / 60.0 * seg_len / 4.0, 0.5, 20.0)) * direction  # one turn per bar
-            thick = np.clip(0.15 + 0.45 * low * scale, 0.0, 1.0)
+            thick = np.clip(0.05 + 0.45 * low * scale, 0.0, 1.0)
             pts = _curve(features, seg, thick, cfg.vc_max_points)
             hue = segment_hue(features, seg, use_hue)
             sl = _frames(features, seg.start_s, seg.end_s)
@@ -316,6 +368,7 @@ def plan_bloom(targets: Sequence[VizTarget], features: MelFeatures, cfg: Spatial
 def plan_sparkle(targets: Sequence[VizTarget], features: MelFeatures, cfg: SpatialVizConfig, segments: SegmentMap | None = None) -> list[VizEffect]:
     bands = features.bands_smooth
     treble = np.clip(bands[-max(1, bands.shape[0] // 3):].mean(axis=0), 0.0, 1.0)
+    treble = local_contrast(treble, float(features.fps), cfg.contrast_window_s)
     use_hue = "hue" in cfg.modes
     out: list[VizEffect] = []
     for sec in features.sections:

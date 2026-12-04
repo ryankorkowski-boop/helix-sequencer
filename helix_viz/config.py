@@ -40,6 +40,14 @@ class SpatialVizConfig:
     bloom_speed: float = 0.9          # scene distance units per second
     bloom_reach: float = 0.55         # how far one accent travels (0..1)
     bed_floor: float = 0.12
+    # Ceiling of the colour bed's brightness, so accents still read above it.
+    bed_max: float = 0.70
+    # Window for local (rolling) contrast of the band levels. Whole-song
+    # normalised mel levels sit high and flat in a dense mix; local contrast
+    # restores the musical movement the value curves need.
+    contrast_window_s: float = 4.0
+    # Shorter window for the fast lanes (tree meter, DNA thickness).
+    meter_window_s: float = 1.5
     max_targets: int = 400
     excluded_roles: tuple[str, ...] = ("singer", "percussion", "piano", "character")
 
