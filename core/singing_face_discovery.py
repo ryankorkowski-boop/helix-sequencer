@@ -71,10 +71,13 @@ def detect_singing_faces(layout_path: str | Path, *, include_external: bool = Tr
                 found.extend(face for face in external if face.model.casefold() in layout_models)
             except (ET.ParseError, OSError):
                 continue
-    return found
+    from core.singing_face_routing import authored_mouths
+    return [face for face in found if authored_mouths(face)]
 
 
 def singing_face_summary(layout_path: str | Path) -> dict:
+    from core.singing_face_routing import face_capability
+
     faces = detect_singing_faces(layout_path)
     models = sorted({face.model for face in faces})
     return {
@@ -83,7 +86,7 @@ def singing_face_summary(layout_path: str | Path) -> dict:
         "face_definition_count": len(faces),
         "faces": [
             {"model": face.model, "name": face.name, "type": face.type,
-             "mappings": face.mappings, "source": face.source}
+             "mappings": face.mappings, "source": face.source, **face_capability(face)}
             for face in faces
         ],
     }

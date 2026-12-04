@@ -1,0 +1,13 @@
+{
+  "native_renderer": "2026.18",
+  "frames": 37,
+  "frame_ms": 50,
+  "physical_channels": 71,
+  "wired_two_shape_checked": true,
+  "matrix_image_open_closed_checked": true,
+  "pixel_phonemes_checked": 10,
+  "negative_and_rest_channels_quiet": true,
+  "matrix_off_observation": "Closed artwork used by renderer; matrix eyes are part of image.",
+  "checker": "Authored cues directly through effect compiler, not end-to-end vocal detection or drop-in props.",
+  "sha256": "b613d2c79966f54384dac4df87d8a158c2da59a16687b7d95ce796aeea6115d4"
+}
