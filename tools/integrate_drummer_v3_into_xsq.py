@@ -389,7 +389,7 @@ def inject_drummer_v3(
         )
         _clear_layer(visual_layers[name])
 
-    component_counts = {component: 0 for component in sorted(DRUMMER_TARGETS)}
+    component_counts = {component: 0 for component in sorted(targets)}
     visual_rows: dict[str, list[dict[str, object]]] = {
         name: [] for name in required_visual
     }
@@ -492,7 +492,7 @@ def inject_drummer_v3(
         "visual_placement_count": visual_placements,
         "scheduled_drum_type_counts": scheduled_counts,
         "component_counts": component_counts,
-        "targets": sorted(DRUMMER_TARGETS),
+        "targets": sorted(targets),
         "target_count": len(targets),
         "kit": kit,
         "visual_submodels": sorted(required_visual),
