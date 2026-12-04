@@ -19,6 +19,13 @@ Release status lives in `BETA_1_4_RELEASE_CHECKLIST.md`. Release is not approved
 - [ ] Owner acceptance pending. Exact next step: produce and inspect controlled original-versus-new native A/B using identical note events and physical layouts, then expand to 30-second and full-music comparisons. No release, no merge. Reject unsupported electrical addressing rather than extrapolating. Limits: automatic geometry is conservative, finite keys coalesce neighboring notes, and unlabeled mixed audio does not prove performer identity.
 - Files: `core/piano_prop_routes.py`, `core/effect_engine.py`, `core/physical_targets.py`, `core/musical_bed.py`, `core/vivid_style.py`, `tests/test_piano_prop_routes.py`.
 
+## December 4 · S07 independent note-off timing (Dot Number Two)
+
+**Goal:** An independent numbered key returns to the same target across phrases and goes dark on its quantized note-off frame.
+**Changed:** `core/piano_prop_routes.py`, `tests/test_piano_prop_routes.py`. Remove the extra release effect only on independent routes. Preserve native On intensity during the held span, preexisting one-frame separation for overlapping same-key retriggers, mirrored Heritage envelopes, actual layout order and electrical maps, and the default detector. No Starry Night, performer, or conductor changes. Fixed note identities across different excerpts are a separate mapping lane.
+**Tested:** 19 focused tests passed. Controlled native xLights 2026.18 A/B, identical B4–D5–B4 injected notes across verse, bridge and chorus, eight numbered 3D fixtures, 60 decoded frames per side at 50 ms. Onsets and lit hold frames identical. Previous output was still lit at release frames 350/700/1050 ms; corrected output was dark. Only rings 01 and 08 lit. This is controlled routing/serialization proof, not detector validation, a music showcase, hardware verification or owner visual acceptance.
+**Next:** Integrate only after the fixed-pitch option is reviewed; rerun with identical full audio/layout and a synchronized before/after video. Do not merge or promote a release based on the diagnostic.
+
 ## November 27 · Empty weaver layers were the 79% load
 
 **Cause:** Not a stall. The Infinity XSQ has 75,117 effect layers and 61,359 of them are empty. `run_variant` called `ensure_layer` for base, motion, and accent on every model and group before placing anything. xLights prints `Effects Loaded` after every layer, while the percent only moves when an effect node is loaded. At 600s it had walked about 93% of layers and 79% of effects.

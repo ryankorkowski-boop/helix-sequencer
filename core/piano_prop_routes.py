@@ -279,12 +279,13 @@ def key_effects(
     max_polyphony: int = 6,
     intensity: float = 1.0,
 ) -> list[KeyEffect]:
-    """Generate native On hold/release intents at the actual sequence frame clock.
+    """Generate native On key intents at the actual sequence frame clock.
 
     Stable pitch-to-prop indexing spans the whole passage, not a changing
     per-section scale. Chords have a common onset and don't broadcast an
     entire bank. When adjacent pitches share a finite key, the strongest
-    instantaneous note wins. A new onset ends that key's old release.
+    instantaneous note wins. Independent routes go dark at quantized note-off.
+    The original mirrored banks retain their legacy release envelope.
     """
     if not routes or song_length_ms <= 0 or frame_ms <= 0 or intensity <= 0:
         return []
@@ -344,7 +345,8 @@ def key_effects(
             peak = max(1, min(96, round((33 + velocity * 56) * intensity)))
             sustain = max(1, round(peak * 0.76))
             result.append(KeyEffect(target, route.name, st, hold, peak, sustain, pitch, "hold"))
-            decay = min(stop, hold + max(frame_ms, (95 // frame_ms) * frame_ms))
-            if not retrigger and decay - hold >= frame_ms:
-                result.append(KeyEffect(target, route.name, hold, decay, sustain, 0, pitch, "release"))
+            if route.mirror and not retrigger:
+                decay = min(stop, hold + max(frame_ms, (95 // frame_ms) * frame_ms))
+                if decay - hold >= frame_ms:
+                    result.append(KeyEffect(target, route.name, hold, decay, sustain, 0, pitch, "release"))
     return sorted(result, key=lambda e: (e.start_ms, e.target, e.end_ms, e.note))

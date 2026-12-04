@@ -98,8 +98,20 @@ class PianoPropRoutesTest(unittest.TestCase):
                                     ("Key 3",225,450,63),("Key 7",225,450,67),
                                     ("Key 7",575,675,67),("Key 0",800,1000,60)])
         self.assertEqual(keys, key_effects(notes[::-1],[route],song_length_ms=1100,frame_ms=25))
-        self.assertTrue(any(a.phase=="release" and a.level_end==0 for a in keys))
+        self.assertTrue(all(a.phase == "hold" for a in keys))
         self.assertTrue(all(a.level_end<=a.level_start for a in keys))
+
+    def test_b_d_b_returns_to_one_numbered_prop_and_stops_at_note_off(self):
+        route = MelodyRoute("spiral", tuple(f"Ring {i:02d}" for i in range(1, 9)))
+        notes = [event(100, 350, (71, .7)), event(450, 700, (74, .8)),
+                 event(800, 1050, (71, .9))]
+        for item, part in zip(notes, ["VERSE", "BRIDGE", "CHORUS"]):
+            item.part = part
+        plan = key_effects(notes, [route], song_length_ms=1200, frame_ms=50)
+        self.assertEqual([(e.target, e.note, e.start_ms, e.end_ms) for e in plan],
+                         [("Ring 01", 71, 100, 350), ("Ring 08", 74, 450, 700),
+                          ("Ring 01", 71, 800, 1050)])
+        self.assertTrue(all(e.phase == "hold" for e in plan))
 
     def test_mirrored_pair_and_restrike_and_silence(self):
         route = MelodyRoute("heritage",tuple(f"N{i}" for i in range(7)),tuple(f"S{i}" for i in reversed(range(7))))
@@ -109,6 +121,8 @@ class PianoPropRoutesTest(unittest.TestCase):
         self.assertEqual([(a.target,a.start_ms,a.end_ms) for a in holds],
                          [("N0",50,125),("S6",50,125),("N0",150,200),("S6",150,200)])
         self.assertGreater(holds[2].level_start,holds[0].level_start)
+        self.assertEqual([(a.target, a.start_ms, a.end_ms) for a in keys if a.phase == "release"],
+                         [("N0", 200, 275), ("S6", 200, 275)])
         self.assertEqual(key_effects([], [route],song_length_ms=900,frame_ms=25), [])
         self.assertEqual(key_effects(notes, [route],song_length_ms=900,frame_ms=25,eligible=lambda _e,_p:False), [])
 
