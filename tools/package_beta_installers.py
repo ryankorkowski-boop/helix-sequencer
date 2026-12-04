@@ -13,6 +13,9 @@ import subprocess
 import tempfile
 import zipfile
 
+REVIEW_VERSION = '1.4'
+REVIEW_BUNDLE_STEM = f'Helix_Beta_v{REVIEW_VERSION}_Installers'
+
 WORKFLOWS = {
     'windows': '.github/workflows/windows-portable.yml',
     'android': '.github/workflows/android-offline.yml',
@@ -206,7 +209,7 @@ def assemble(*, source_sha: str, repository: str, inputs: dict, archives: dict,
                             for p in sorted(stage.iterdir())}}
         (stage / 'VALIDATION_REPORT.json').write_text(json.dumps(report, indent=2) + '\n')
         (stage / 'RELEASE_STATUS.md').write_text(
-            '# Helix Beta Release v1.0 — installer review\n\n'
+            f'# Helix Beta v{REVIEW_VERSION} — installer review\n\n'
             f'Source: {source_sha}\n\nSoftware checks passed. Final release acceptance remains open.\n\n'
             'Extract Helix-Windows-Portable.zip fully before running Helix.exe. The Android APK '
             'is a debug beta; preserve existing app data and signing continuity. '
@@ -218,7 +221,7 @@ def assemble(*, source_sha: str, repository: str, inputs: dict, archives: dict,
             f'{sha256(p)}  {p.name}\n' for p in sorted(stage.iterdir())))
         deliver = stage / 'delivery'
         deliver.mkdir()
-        target = deliver / 'Helix_Beta_v1.0_Installers.zip'
+        target = deliver / f'{REVIEW_BUNDLE_STEM}.zip'
         with zipfile.ZipFile(target, 'w', zipfile.ZIP_STORED) as archive:
             for path in sorted(stage.iterdir()):
                 if path.is_file():
@@ -229,7 +232,7 @@ def assemble(*, source_sha: str, repository: str, inputs: dict, archives: dict,
                 with archive.open(name) as stream:
                     require(hashlib.file_digest(stream, 'sha256').hexdigest() == digest,
                             f'Delivery hash mismatch: {name}')
-        (deliver / 'Helix_Beta_v1.0_Installers.sha256').write_text(f'{sha256(target)}  {target.name}\n')
+        (deliver / f'{REVIEW_BUNDLE_STEM}.sha256').write_text(f'{sha256(target)}  {target.name}\n')
         (deliver / 'VALIDATION_REPORT.json').write_text(json.dumps(report, indent=2) + '\n')
         # Keep the old delivery untouched even when verification raises above.
         shutil.move(str(deliver), str(output))

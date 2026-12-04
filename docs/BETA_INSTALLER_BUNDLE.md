@@ -10,8 +10,8 @@ The Windows build now embeds `Helix/BUILD_PROVENANCE.json` with its commit,
 Actions run and executable/guide hashes, after its packaged GUI and engine checks.
 Older Windows artifacts without that receipt are deliberately ineligible.
 
-On completion, download the `Helix-Beta-v1.0-Installers-Review` Actions artifact.
-It contains `Helix_Beta_v1.0_Installers.zip`, its SHA256 checksum and the validation
+On completion, download the `Helix-Beta-v1.4-Installers-Review` Actions artifact.
+It contains `Helix_Beta_v1.4_Installers.zip`, its SHA256 checksum and the validation
 report. The inner ZIP contains the unchanged Windows portable ZIP, the debug beta
 APK tested on API30, welcome/install/license guides, individual file checksums,
 source/run/artifact receipts, API30/API36 decode results and a release-status file.

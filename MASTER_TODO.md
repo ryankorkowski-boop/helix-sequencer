@@ -19,6 +19,14 @@ Release status lives in `BETA_1_4_RELEASE_CHECKLIST.md`. Release is not approved
 - [ ] Owner acceptance pending. Exact next step: produce and inspect controlled original-versus-new native A/B using identical note events and physical layouts, then expand to 30-second and full-music comparisons. No release, no merge. Reject unsupported electrical addressing rather than extrapolating. Limits: automatic geometry is conservative, finite keys coalesce neighboring notes, and unlabeled mixed audio does not prove performer identity.
 - Files: `core/piano_prop_routes.py`, `core/effect_engine.py`, `core/physical_targets.py`, `core/musical_bed.py`, `core/vivid_style.py`, `tests/test_piano_prop_routes.py`.
 
+## December 4 · R10 Beta 1.4 installer-review labels
+
+**Goal:** Newly assembled review bundles must not be mistaken for the historical v1.0 build.
+**Changed:** `tools/package_beta_installers.py`, `.github/workflows/beta-installer-bundle.yml`, `tests/test_beta_installer_bundle.py`, and `docs/BETA_INSTALLER_BUNDLE.md`. The review ZIP, checksum, status title, and Actions artifact now say v1.4.
+**Preserved:** Same-SHA gates, checksums, receipt schema, debug APK caveat, and `release_ready: false`. Prior artifacts, historical v1.0 receipts, installed builds, and release assets remain unchanged.
+**Evidence:** The new regression failed at the original tip with v1.0 names; all 25 packaging tests passed after correction. A CLI assembly using synthetic source-bound fixtures emitted the v1.4 ZIP/checksum, had a valid ZIP CRC, and kept release readiness false.
+**Limitations and risks:** No Windows or Android build, installer execution, hosted workflow dispatch, or visual approval. Consumers of freshly generated review bundles must use the new filenames; v1.0 remains the name of the historical bundle. Defer real same-SHA assembly to an eligible approved candidate.
+
 ## November 27 · Empty weaver layers were the 79% load
 
 **Cause:** Not a stall. The Infinity XSQ has 75,117 effect layers and 61,359 of them are empty. `run_variant` called `ensure_layer` for base, motion, and accent on every model and group before placing anything. xLights prints `Effects Loaded` after every layer, while the percent only moves when an effect node is loaded. At 600s it had walked about 93% of layers and 79% of effects.
