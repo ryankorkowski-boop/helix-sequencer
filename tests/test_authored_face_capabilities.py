@@ -104,3 +104,54 @@ def test_planned_authored_model_and_its_group_are_protected():
     layout = S(models={'Room 3': S(), 'Window': S()},
                groups={'Stage': S(models=['Room 3', 'Window'])})
     assert exclusive_face_targets(layout, authored_models={'Room 3'}) == {'Room 3', 'Stage'}
+
+
+def test_multiple_mapped_faces_require_an_unambiguous_lead(tmp_path):
+    from types import SimpleNamespace as S
+    from core.model_parser import parse_layout
+    from core.snowman_band import build_snowman_band_plan
+
+    layout_file = tmp_path / "xlights_rgbeffects.xml"
+
+    def build(lead_markers=(), *, porch_only=False):
+        root = ET.Element("xrgb")
+        models = ET.SubElement(root, "models")
+        for i, name in enumerate(("Porch 3", "Window 4", "Unmapped")):
+            if porch_only and name == "Window 4":
+                continue
+            attrs = {"name": name, "DisplayAs": "Custom", "StartChannel": str(1 + 3*i),
+                     "StringType": "Single Color White", "parm1": "2", "parm2": "1", "CustomModel": "1,2"}
+            if name in lead_markers:
+                attrs["HelixVocalRole"] = "lead"
+            node = ET.SubElement(models, "model", attrs)
+            if name != "Unmapped":
+                ET.SubElement(node, "faceInfo", {"Type": "SingleNode", "Name": "Two positions",
+                  "Mouth-AI":"Open", "Mouth-rest":"Closed"})
+        ET.ElementTree(root).write(layout_file)
+        plan = build_snowman_band_plan(
+            parsed_layout=parse_layout(layout_file),
+            parts=[S(label="VERSE", start_ms=0, end_ms=2500, energy=.4)],
+            lyric_events=[S(start_ms=250, end_ms=850, text="shine", confidence=.9)],
+            note_events=[], beat_ms=[0, 500, 1000, 1500, 2000], kicks=[], snares=[], hats=[],
+            bass_peaks=[], vocal_peaks=[400], build_lifts=[], releases=[],
+        )
+        routing = plan["face_routing"]
+        rows = plan["xlights_translation"]["sequence_effect_instructions"]
+        assert all(row["performer"] == "lead_singer" for row in rows)
+        return routing, {row["target_model"] for row in rows}
+
+    routing, targets = build(porch_only=True)
+    assert routing["lead_selection"] == "unique_mapped" and targets == {"Porch 3"}
+
+    routing, targets = build()
+    assert routing["lead_selection"] == "ambiguous" and not targets
+    assert routing["mapped_lead_candidates"] == ["Porch 3", "Window 4"]
+    assert "HelixVocalRole=lead" in routing["lead_warning"]
+
+    routing, targets = build(("Window 4",))
+    assert routing["lead_selection"] == "declared" and targets == {"Window 4"}
+    assert routing["lead_cycle"] == ["Window 4"]
+
+    for bad in (("Unmapped",), ("Porch 3", "Window 4")):
+        routing, targets = build(bad)
+        assert routing["lead_selection"] == "invalid_declaration" and not targets
