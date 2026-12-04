@@ -339,3 +339,52 @@ def test_start_budget_counts_existing_show_starts():
         existing_starts={2: 23}, whole_layout_cap=25,
     )
     assert len(kept) == 2 and stats["dropped_accents"] == 18
+
+
+# --- render fixes (found in the xLights A/B render) ------------------------
+
+def test_palette_brightness_curve_is_written_on_the_400_scale():
+    text = palette_text(("#FF0000",), brightness_curve=((0.0, 0.0), (0.5, 1.0), (1.0, 0.5)))
+    key, _, body = text.rpartition("C_VALUECURVE_Brightness=")
+    assert key.endswith(",")
+    parsed = vc.parse_value_curve("C_VALUECURVE_Brightness=" + body)
+    assert parsed["Min"] == "0.00" and parsed["Max"] == "400.00"
+    # 100% brightness is 0.25 of the 0..400 slider range
+    assert parsed["Values"] == [(0.0, 0.0), (0.5, 0.25), (1.0, 0.125)]
+    assert "C_VALUECURVE_Brightness" not in palette_text(("#FF0000",))
+
+
+def test_local_contrast_restores_movement_of_a_flat_high_level():
+    from helix_viz.visualizers import local_contrast
+
+    fps = 40.0
+    t = np.arange(int(20 * fps)) / fps
+    flat_high = 0.8 + 0.05 * np.sin(2 * np.pi * 2.0 * t)   # beats ride on a high plateau
+    out = local_contrast(flat_high, fps, window_s=1.5, min_span=0.05)
+    assert out.min() >= 0.0 and out.max() <= 1.0
+    assert out[80:-80].std() > 5 * flat_high[80:-80].std()
+    quiet = 0.2 + 0.001 * np.sin(2 * np.pi * 2.0 * t)      # min_span keeps noise down
+    assert local_contrast(quiet, fps, window_s=1.5, min_span=0.15).std() < 0.02
+    np.testing.assert_array_equal(out, local_contrast(flat_high, fps, window_s=1.5, min_span=0.05))
+
+
+def test_spectrum_bed_uses_brightness_curve_not_transparency():
+    from helix_viz.visualizers import plan_spectrum
+
+    y, _ = _clicks(12.0, every=0.25)
+    feats = mf.compute_mel_features(y, SR)
+    targets = place_targets([
+        VizTarget("Tree", "tree", "hero", (0, 0, 0), (2, 8, 2), 400),
+        VizTarget("Arch", "line", "arch", (10, 2, 0), (4, 2, 0), 100),
+    ])
+    cfg = SpatialVizConfig()
+    planned = plan_spectrum(targets, feats, cfg)
+    arch = [e for e in planned if e.model == "Arch"]
+    tree = [e for e in planned if e.model == "Tree"]
+    assert arch and tree
+    for e in arch:
+        assert e.name == "On" and "Transparency" not in e.settings
+        ys = [y for _, y in e.brightness_curve]
+        assert min(ys) >= cfg.bed_floor - 1e-6 and max(ys) <= cfg.bed_max + 1e-6
+    assert all(e.name == "Color Wash" and e.brightness_curve for e in tree)
+    assert all("Fill_Position" not in e.settings for e in planned)
