@@ -74,7 +74,7 @@ structure inside the model, animated by custom value curves:
 
 | Lane | Layer | Scene level | In-model effect |
 | --- | --- | --- | --- |
-| spectrum | bed | low bands on low props, highs on high props | tall models (tree, helix, matrix): `Fill` Up with a `Fill_Position` value curve for the stacked mel meter and a palette gradient from base to tip. Others: `On` with an `On_Transparency` value curve for the band at the prop's height |
+| spectrum | bed | low bands on low props, highs on high props | tall models (tree, helix, matrix): `Color Wash` over a 4-colour palette, its brightness driven by the stacked mel meter (local contrast, delayed by distance so the trees ripple instead of rising together). Others: `On`, its brightness driven by the band at the prop's height (slow attack/release, capped at `bed_max`). Both levels ride on the palette's `C_VALUECURVE_Brightness` |
 | dna | motion | per-target segment phase | `Spirals`: a 2-colour palette gives two strands, with a `Spirals_Thickness` value curve on low-band energy and one turn per bar. Helix models run it in every section but breaks, plain trees only in builds and choruses |
 | sparkle | motion | chorus only, staggered left to right | `Twinkle` with a `Twinkle_Count` value curve on treble energy |
 | bloom | accent | distance wave from a focal point (centre base, left or right), start = arrival time | `Shockwave` from the base on tall models, an `On` fade elsewhere |
@@ -124,10 +124,29 @@ model centres.
 python -m pytest -q tests/test_spatial_audio_viz.py
 ```
 
+## xLights render findings (2026-12-03 A/B render)
+
+A real render (stock xLights 2026.18 headless, panel 10, Tinsel Tornado) showed
+two mechanisms that do not work in this xLights build, so the visualizer now
+avoids them:
+
+* `On_Transparency` is ignored when the effect is the only thing rendering on a
+  model (no layer below to blend onto), so the old bed was a constant
+  full-brightness wash. The level now rides on the palette's
+  `C_VALUECURVE_Brightness` (0..400 scale, 100 = normal), which renders on any
+  layer.
+* `Fill` renders at 100% whatever `Fill_Position` is (slider or value curve),
+  so the tree meter never moved. Tall models now use `Colour Wash` and the
+  brightness curve.
+* Whole-song normalised mel levels sit high and flat in a dense mix, so the
+  curves barely moved. `local_contrast()` (rolling min/max, a Lawson-style gain
+  follower) restores phrase- and beat-scale movement: 4 s window for the bed,
+  1.5 s for the tree meter and the DNA thickness.
+
 ## Known limitations and next steps
 
 * There is no per-pixel output inside a model. The spectrum on a tree is a
-  stacked meter with a colour gradient, not six independent height slices. True
+  brightness meter, not six independent height slices. True
   per-pixel output would need generated `Pictures`/`Video` assets per model,
   or per-band submodels.
 * Value curves follow xLights' 1/200 x-grid, which is 40 ms on an 8 s segment.
@@ -135,7 +154,7 @@ python -m pytest -q tests/test_spatial_audio_viz.py
   `core.effect_engine` song parts or `docs/sequence_plan_contract.md`. Feeding
   them into a sequence plan is the next integration step.
 * Matrix-specific visualizers (spectrum bars, scrolling spectrogram, audio
-  plasma) are deferred. Matrices currently get the `Fill` meter and `Shockwave`
+  plasma) are deferred. Matrices currently get the brightness meter and `Shockwave`
   bloom.
 * The viz layers are added after the power report is built, which only
   happens with `--power-metadata-file`, so that report does not count them.

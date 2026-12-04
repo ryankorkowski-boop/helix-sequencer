@@ -106,7 +106,7 @@ Do not mark complete from unit tests alone.
 - In any 500 ms window, starts from the existing show plus the viz may reach at most 25% of the sequenced model rows. Viz alone may start on at most 22% of the root models, and accents on at most 10%.
 
 **Tests/evidence:**
-- `tests/test_spatial_audio_viz.py`: 34 passed.
+- `tests/test_spatial_audio_viz.py`: 34 passed (37 after the 2026-12-03 render fix).
 - Full suite: 959 passed, 24 failed, 1 collection error. The base had 925 passed with the same 24 failures and the same error in `tests/test_drum_mapping.py`, so the failing set is identical.
 - Flag-on run on panel 05 (50 targets: 34 trees, 14 lines, 2 props) wrote 2,588 viz effects: spectrum 1,317, DNA 594, bloom 629, sparkle 48.
 - Total effects went from 13,360 to 15,948.
@@ -121,8 +121,13 @@ Do not mark complete from unit tests alone.
 - The power report, which only exists with `--power-metadata-file`, does not count the viz layers.
 - Demucs and Whisper were not installed for the evidence run, so stems used the local fallback on both sides.
 
+**2026-12-03 render follow-up (xLights 2026.18 A/B, panel 10, Tinsel Tornado, real Demucs + Whisper):**
+- The first render found the bed a static wash: `On_Transparency` is ignored on a lone layer, and `Fill_Position` has no effect in this xLights build. The fix moves bed levels onto the palette `C_VALUECURVE_Brightness`, swaps `Fill` for `Colour Wash` on tall models, and adds `local_contrast()` so the curves move with the music. Brightness-to-RMS correlation went from 0.08 to 0.49, with 0 frames where more than 10% of channels start at once.
+- The flag-off XSQ is unchanged. The flag-on XSQ is the flag-off XSQ plus only the three viz layers and appended palettes, checked structurally.
+- A pre-existing restructure-core bug: `sequenceDuration` stays at the template's 132.039 s (the integration branch's `set_sequence_duration` is missing), so xLights renders only 132 s. For the A/B render it was patched to 205.760 on both sides; it is not fixed on this branch, to keep flag-off byte-identical.
+
 **Deferred work:**
-- Render evidence: an FSEQ lit fraction and a short MP4.
+- Render evidence: done 2026-12-03 (see above). Not yet done: an in-model height meter (a `Fill` replacement, or VU Meter/Pictures).
 - Matrix lanes: spectrum bars, scrolling spectrogram and audio plasma.
 - Per-pixel `Pictures`/`Video` assets, or per-band submodels.
 - Feeding the sections into `docs/sequence_plan_contract.md`.
