@@ -14,6 +14,7 @@ from __future__ import annotations
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from core import model_parser
 from xlights.layer_blend import blend_settings
 
 
@@ -141,8 +142,9 @@ def apply_vivid_style(
     effects_root = root.find("ElementEffects")
     if effects_root is None:
         return {"ac_models": 0, "rgb_models": 0, "added": 0}
-    kind = _model_kinds(layout_path) if layout_path and Path(layout_path).exists() else {}
-    positions = _positions(layout_path) if layout_path and Path(layout_path).exists() else {}
+    layout = model_parser.parse_layout(layout_path) if layout_path and Path(layout_path).exists() else None
+    kind = _model_kinds(layout) if layout is not None else {}
+    positions = _positions(layout) if layout is not None else {}
     added = 0
     ac_names: list[str] = []
     rgb_names: list[str] = []
@@ -154,7 +156,7 @@ def apply_vivid_style(
             continue
         ac = kind.get(name, "rgb") == "ac"
         (ac_names if ac else rgb_names).append(name)
-    if layout_path and Path(layout_path).exists():
+    if layout is not None:
         present = {element.attrib.get("name") for element in effects_root.findall("Element")}
         display = root.find("DisplayElements")
         if display is None:
@@ -180,7 +182,7 @@ def apply_vivid_style(
     beats = _beats(hits, duration)
     added += _ac_motion(effects_root, ac_names, duration, beats, palette_for)
     added += _rgb_motion(effects_root, rgb_names, rgb_by_z, duration, beats, palette_for)
-    added += _group_motion(effects_root, [group for group in _chase_groups(layout_path, kind) if group not in note_exclusions],
+    added += _group_motion(effects_root, [group for group in _chase_groups(layout, kind) if group not in note_exclusions],
                            duration, beats, song_sections, palette_for)
     display = root.find("DisplayElements")
     effects_node = root.find("ElementEffects")
@@ -189,11 +191,13 @@ def apply_vivid_style(
         if children.index(display) > children.index(effects_node):
             root.remove(display)
             root.insert(list(root).index(effects_node), display)
-    if layout_path and Path(layout_path).exists():
-        for index, name in enumerate(models_without_effects(root, layout_path)):
-            if is_performance_prop(name) or name in note_exclusions:
-                continue
-            start = beats[index % len(beats)] if beats else 0
+    if beats and layout is not None:
+        unlit = (
+            name for name in _unlit_root_models(root, layout)
+            if not is_performance_prop(name) and name not in note_exclusions
+        )
+        # Coverage must not pile every remaining prop onto a lone source cue.
+        for name, start in zip(unlit, beats):
             if _add_on(_vivid_layer(effects_root, name), start, min(duration, start + 140), palette_for(name, start)):
                 added += 1
     tree.write(xsq_path, encoding="utf-8", xml_declaration=True)
@@ -376,24 +380,27 @@ def _palettes_for_layout(root: ET.Element, layout_path: Path | None, sections: l
 
 
 def _hit_times(root: ET.Element) -> list[int]:
-    hits = []
-    for effect in root.iter("Effect"):
-        if effect.attrib.get("source") == "HelixMusicalBed":
+    hits = set()
+    for element in root.findall("ElementEffects/Element"):
+        if element.get("type", "").lower() == "timing":
             continue
-        try:
-            start = int(float(effect.attrib.get("startTime", "0") or 0))
-            end = int(float(effect.attrib.get("endTime", "0") or 0))
-        except ValueError:
-            continue
-        if end > start:
-            hits.append(start)
-    return sorted(set(hits))
+        for effect in element.iter("Effect"):
+            if effect.get("source") in {"HelixMusicalBed", "HelixVivid"}:
+                continue
+            if (effect.get("sourceRole") == "static_authored_material"
+                    or effect.get("sourceMethod") == "nonmusical_instrument_visibility"):
+                continue
+            try:
+                start = int(float(effect.get("startTime", "0") or 0))
+                end = int(float(effect.get("endTime", "0") or 0))
+            except ValueError:
+                continue
+            if end > start:
+                hits.add(start)
+    return sorted(hits)
 
 
-def _model_kinds(layout_path: Path) -> dict[str, str]:
-    from core.model_parser import parse_layout
-
-    layout = parse_layout(layout_path)
+def _model_kinds(layout: model_parser.ParsedLayout) -> dict[str, str]:
     kinds = {name: "group" for name in layout.groups}
     for name, model in layout.models.items():
         if model.is_submodel:
@@ -403,10 +410,7 @@ def _model_kinds(layout_path: Path) -> dict[str, str]:
     return kinds
 
 
-def _positions(layout_path: Path) -> dict[str, tuple[float, float, float]]:
-    from core.model_parser import parse_layout
-
-    layout = parse_layout(layout_path)
+def _positions(layout: model_parser.ParsedLayout) -> dict[str, tuple[float, float, float]]:
     positions = {}
     for name, model in layout.models.items():
         positions[name] = model.center()
@@ -539,9 +543,10 @@ def models_without_effects(root: ET.Element, layout_path: Path | None) -> list[s
     """Root models with no effect. Submodels share the parent channel buffer."""
     if layout_path is None or not Path(layout_path).exists():
         return []
-    from core.model_parser import parse_layout
+    return _unlit_root_models(root, model_parser.parse_layout(layout_path))
 
-    layout = parse_layout(layout_path)
+
+def _unlit_root_models(root: ET.Element, layout: model_parser.ParsedLayout) -> list[str]:
     wanted = [name for name, model in layout.models.items() if not model.is_submodel]
     covered: set[str] = set()
     effects_root = root.find("ElementEffects")
@@ -552,13 +557,10 @@ def models_without_effects(root: ET.Element, layout_path: Path | None) -> list[s
     return sorted(name for name in wanted if name not in covered)
 
 
-def _chase_groups(layout_path: Path | None, kind: dict[str, str]) -> list[str]:
+def _chase_groups(layout: model_parser.ParsedLayout | None, kind: dict[str, str]) -> list[str]:
     """Groups small enough that one effect is a motif, not a full-yard blast."""
-    if layout_path is None or not Path(layout_path).exists():
+    if layout is None:
         return []
-    from core.model_parser import parse_layout
-
-    layout = parse_layout(layout_path)
     model_count = max(1, sum(1 for model in layout.models.values() if not model.is_submodel))
     ceiling = max(6, int(model_count * 0.35))
     chosen = []

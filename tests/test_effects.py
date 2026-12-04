@@ -15,6 +15,39 @@ from xlights import xsq_writer
 
 
 class EffectEngineTests(unittest.TestCase):
+    def test_touching_cues_share_one_slot_but_overlapping_cues_use_two(self):
+        timeline = effect_engine.EffectTimeline()
+        layer = ET.Element("EffectLayer")
+        for start, end in [(0, 100), (100, 200)]:
+            effect = ET.SubElement(layer, "Effect")
+            timeline.add("motion", effect_engine.TimelineEntry(start, end, "On", 1, layer, effect))
+        self.assertFalse(timeline.would_exceed_layers(50, 150, 2))
+        timeline.add("base", effect_engine.TimelineEntry(90, 110, "On", 1, layer, ET.SubElement(layer, "Effect")))
+        self.assertTrue(timeline.would_exceed_layers(50, 150, 2))
+
+    def test_rejected_replacement_retains_xml_and_legal_replacement_can_use_its_slot(self):
+        timeline = effect_engine.EffectTimeline()
+        layer = ET.Element("EffectLayer")
+        for lane, start, end in [("accent", 0, 100), ("accent", 100, 300), ("motion", 420, 700)]:
+            effect = ET.SubElement(layer, "Effect", startTime=str(start), endTime=str(end))
+            timeline.add(lane, effect_engine.TimelineEntry(start, end, "On", 1, layer, effect))
+        original = ET.tostring(layer)
+        options = dict(priority=2, max_layers=2, family="mega", effect_name="On", settings="")
+        victims, reason = timeline.plan_placement("accent", 50, 580, **options)
+        self.assertEqual(victims, [])
+        self.assertIn("mega accent overlap", reason)
+        self.assertEqual(ET.tostring(layer), original)
+        self.assertEqual(len(timeline.layers["accent"]), 2)
+        options["max_layers"] = 1
+        victims, reason = timeline.plan_placement("accent", 50, 250, **options)
+        self.assertIsNone(reason)
+        self.assertEqual(victims, timeline.layers["accent"])
+        options["priority"] = 1
+        victims, reason = timeline.plan_placement("accent", 50, 250, **options)
+        self.assertFalse(victims)
+        self.assertIn("priority", reason)
+        self.assertEqual(ET.tostring(layer), original)
+
     def _empty_layout(self) -> xsq_writer.Layout:
         return xsq_writer.Layout(
             house=None,

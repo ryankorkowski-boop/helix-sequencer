@@ -9146,7 +9146,7 @@ class EffectTimeline:
                     events.append((ov_en, -1))
         if not events:
             return 0
-        events.sort(key=lambda item: (item[0], -item[1]))
+        events.sort()  # Half-open spans release their layer before the next attack.
         active = 0
         max_active = 0
         for _time, delta in events:
@@ -9159,6 +9159,34 @@ class EffectTimeline:
         if max_layers_per_prop <= 0:
             return True
         return self._active_sweep(start, end) >= max_layers_per_prop
+
+    def plan_placement(
+        self, layer: str, start: int, end: int, *, priority: int, max_layers: int,
+        family: str, effect_name: str, settings: str | None,
+    ) -> tuple[list[TimelineEntry], str | None]:
+        """Return entries to replace only after the prospective layout passes all checks."""
+        victims = self.overlapping(layer, start, end)
+        if any(entry.priority >= priority for entry in victims):
+            return [], "same-layer conflict with equal/higher priority effect"
+
+        remaining = self
+        if victims:
+            # Other lanes and adjacent cues still participate in physical prop rules.
+            remaining = EffectTimeline()
+            remaining.layers = self.layers.copy()
+            remaining.layers[layer] = [
+                entry for entry in self.layers[layer]
+                if not self._overlap(start, end, entry.start, entry.end)
+            ]
+        if remaining.would_exceed_layers(start, end, max_layers):
+            return [], "max concurrent layers reached"
+        blocked, reason = violates_prop_rules(
+            family=family, layer=layer, start_ms=start, end_ms=end,
+            effect_name=effect_name, settings=settings, timeline=remaining,
+        )
+        if blocked:
+            return [], reason
+        return victims, None
 
     def remove_entry(self, layer: str, entry: TimelineEntry) -> None:
         if entry in self.layers.get(layer, []):
@@ -11037,9 +11065,6 @@ def run_variant(
                 reject_effect(nm, st_i, en_i, effect_name, layer_key, "smart-layer blocked by existing template content")
                 return False
         timeline = timelines[nm]
-        if timeline.would_exceed_layers(st_i, en_i, max(1, int(tuning.max_layers_per_prop))):
-            reject_effect(nm, st_i, en_i, effect_name, layer_key, "max concurrent layers reached")
-            return False
         physical_block = physical_placement_block(
             physical_targets,
             nm,
@@ -11048,27 +11073,13 @@ def run_variant(
         if physical_block:
             reject_effect(nm, st_i, en_i, effect_name, layer_key, physical_block)
             return False
-        overlapping_entries = timeline.overlapping(layer_key, st_i, en_i)
-        if overlapping_entries:
-            higher_or_equal = [entry for entry in overlapping_entries if entry.priority >= stem_priority]
-            if higher_or_equal:
-                reject_effect(nm, st_i, en_i, effect_name, layer_key, "same-layer conflict with equal/higher priority effect")
-                return False
-            for entry in overlapping_entries:
-                timeline.remove_entry(layer_key, entry)
-                total = max(0, total - 1)
-
-        family = prop_family(nm, model_category_map.get(nm))
-        blocked, reason = violates_prop_rules(
-            family=family,
-            layer=layer_key,
-            start_ms=st_i,
-            end_ms=en_i,
-            effect_name=effect_name,
-            settings=template_to_use.settings,
-            timeline=timeline,
+        replaced, reason = timeline.plan_placement(
+            layer_key, st_i, en_i, priority=stem_priority,
+            max_layers=max(1, int(tuning.max_layers_per_prop)),
+            family=prop_family(nm, model_category_map.get(nm)),
+            effect_name=effect_name, settings=template_to_use.settings,
         )
-        if blocked:
+        if reason:
             reject_effect(nm, st_i, en_i, effect_name, layer_key, reason)
             return False
 
@@ -11090,6 +11101,9 @@ def run_variant(
                 minimum_duration_ms=minimum_duration_ms,
             ),
         )
+        for entry in replaced:
+            timeline.remove_entry(layer_key, entry)
+        total -= len(replaced)
         used_targets.add(nm)
         if parsed_layout is not None:
             if nm in parsed_layout.groups:
@@ -11158,9 +11172,6 @@ def run_variant(
             return False
         if not balance.allows_vocal(nm, label, layout_has_singer=layout_has_singer):
             reject_effect(nm, st_i, en_i, eff, "balance", "vocal face kept on singer or lyric surface")
-            return False
-        if lane in {"overlay", "flash"} and not _section_budget_ok(st_i, label):
-            reject_effect(nm, st_i, en_i, eff, "balance", f"{lane} over section budget")
             return False
         min_dur = max(1, int(tuning.min_effect_ms))
         if cd_key and not cooldowns.allow(cd_key, st_i):
@@ -11256,12 +11267,18 @@ def run_variant(
             dur = max(int(tuning.min_effect_ms), int(round(base_duration * factor)))
             attempts.append((st_i, st_i + dur))
         seen_attempts: set[tuple[str, int, int]] = set()
+        attempted_placement = False
         for candidate_layer in layer_candidates:
             for cand_st, cand_en in attempts:
                 key = (candidate_layer, cand_st, cand_en)
                 if key in seen_attempts:
                     continue
                 seen_attempts.add(key)
+                # The writer clips negative starts to zero before serializing.
+                emitted_start = max(0, cand_st)
+                if lane in {"overlay", "flash"} and not _section_budget_ok(emitted_start, label):
+                    continue
+                attempted_placement = True
                 if attempt_place_effect(
                     nm=nm,
                     layer_key=candidate_layer,
@@ -11273,12 +11290,15 @@ def run_variant(
                     source_label=label,
                 ):
                     if lane in {"overlay", "flash"}:
-                        _section_budget_take(st_i, label)
+                        _section_budget_take(emitted_start, label)
                     stats.bump(label)
                     if cd_key and cd_ms > 0:
                         cooldowns.block(cd_key, st_i, cd_ms)
                     return True
-        reject_effect(nm, st_i, en_i, runtime_effect, layer_key, "placement skipped after conflict resolution attempts")
+        if attempted_placement:
+            reject_effect(nm, st_i, en_i, runtime_effect, layer_key, "placement skipped after conflict resolution attempts")
+        else:
+            reject_effect(nm, st_i, en_i, eff, "balance", f"{lane} over section budget")
         return False
 
     blackout_windows: list[tuple[int, int]] = []
