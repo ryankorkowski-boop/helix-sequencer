@@ -41,7 +41,7 @@ jobs:
         run: python -m tools.collect_beta_installers --repository "$HELIX_REPOSITORY" --source-sha "$HELIX_SOURCE_SHA" --work "$RUNNER_TEMP/installer-inputs" --output installer-delivery
       - uses: actions/upload-artifact@v4
         with:
-          name: Helix-Beta-v1.0-Installers-Review
+          name: Helix-Beta-v1.4-Installers-Review
           path: installer-delivery/
           if-no-files-found: error
           retention-days: 30

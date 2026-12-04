@@ -2,6 +2,7 @@
 import hashlib
 import io
 import json
+from pathlib import Path
 import subprocess
 import zipfile
 
@@ -87,7 +88,7 @@ def test_bundle_checks_every_payload_and_keeps_release_gates_open(tmp_path):
     assert report['source_sha'] == SHA and report['release_ready'] is False
     assert report['verification']['android30']['engine_files_verified'] == 1
     assert len(report['open_gates']) == 6
-    target = tmp_path / 'delivery/Helix_Beta_v1.0_Installers.zip'
+    target = tmp_path / 'delivery/Helix_Beta_v1.4_Installers.zip'
     with zipfile.ZipFile(target) as archive:
         assert archive.testzip() is None
         names = set(archive.namelist())
@@ -97,7 +98,26 @@ def test_bundle_checks_every_payload_and_keeps_release_gates_open(tmp_path):
             digest, name = line.split('  ', 1)
             assert hashlib.sha256(archive.read(name)).hexdigest() == digest
         assert b'Final release acceptance remains open' in archive.read('RELEASE_STATUS.md')
-    assert (tmp_path / 'delivery/Helix_Beta_v1.0_Installers.sha256').read_text().split()[0] == package.sha256(target)
+    assert (tmp_path / 'delivery/Helix_Beta_v1.4_Installers.sha256').read_text().split()[0] == package.sha256(target)
+
+
+def test_review_outputs_are_labeled_beta_14(tmp_path):
+    report = build(tmp_path)
+    delivery = tmp_path / 'delivery'
+    assert {p.name for p in delivery.iterdir()} == {
+        'Helix_Beta_v1.4_Installers.zip',
+        'Helix_Beta_v1.4_Installers.sha256',
+        'VALIDATION_REPORT.json',
+    }
+    review = delivery / 'Helix_Beta_v1.4_Installers.zip'
+    with zipfile.ZipFile(review) as archive:
+        title = archive.read('RELEASE_STATUS.md').decode().splitlines()[0]
+    assert title.startswith('# Helix Beta v1.4')
+    assert report['release_ready'] is False
+    workflow = Path(__file__).resolve().parents[1] / '.github/workflows/beta-installer-bundle.yml'
+    lines = {line.strip() for line in workflow.read_text().splitlines()}
+    assert 'name: Helix-Beta-v1.4-Installers-Review' in lines
+    assert not any('v1.0' in line for line in lines)
 
 
 @pytest.mark.parametrize(('mutation', 'message'), [
@@ -148,7 +168,7 @@ def test_android_requires_each_current_preview_mode_exactly_once(tmp_path, modes
 
 def test_existing_delivery_is_preserved_on_rerun(tmp_path):
     build(tmp_path)
-    target = tmp_path / 'delivery/Helix_Beta_v1.0_Installers.zip'
+    target = tmp_path / 'delivery/Helix_Beta_v1.4_Installers.zip'
     before = target.read_bytes()
     with pytest.raises(ValueError, match='already exists'):
         build(tmp_path)
