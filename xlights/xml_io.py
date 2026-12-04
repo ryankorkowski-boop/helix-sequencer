@@ -235,6 +235,62 @@ def materialize_native_effect_tables(root: ET.Element) -> dict[str, int]:
                 palettes_added=len(palettes)-before_palette, effects=len(effects))
 
 
+def sync_native_effect_refs(root: ET.Element) -> dict[str, int]:
+    """Re-point native refs after a post-pass edits inline ``settings``.
+
+    xLights reads ``EffectDB[ref]`` when an Effect has ``ref`` and otherwise
+    the element text; it never reads the Helix ``settings`` attribute. Post
+    passes that run after :func:`materialize_native_effect_tables` (musical
+    bed, vivid style, blend stamping) edit ``settings`` only, so their blend
+    keys, dim levels and fades were silently dropped natively. This keeps the
+    inline value authoritative for effects that carry one: an existing equal
+    EffectDB row is reused, otherwise one row is appended. Existing rows are
+    never rewritten, so other effects sharing a row are unaffected. Effects
+    without inline settings keep their native ref unchanged. Documents that
+    were never materialized (no EffectDB and no refs) are left untouched.
+    """
+    elements = root.find('ElementEffects')
+    database = root.find('EffectDB')
+    if elements is None or (database is None and not any(
+            effect.get('ref') is not None for effect in elements.iter('Effect'))):
+        # Inline-only Helix documents have not been materialized yet; the
+        # normal materialize step will serialize their settings later.
+        return {'repointed': 0, 'settings_added': 0, 'effects': 0, 'palettes_added': 0}
+    if database is None:
+        database = ET.SubElement(root, 'EffectDB')
+    rows = [node.text or '' for node in database.findall('Effect')]
+    first: dict[str, int] = {}
+    for index, value in enumerate(rows):
+        first.setdefault(value, index)
+    before = len(rows)
+    repointed = 0
+    count = 0
+    for element in elements:
+        if element.get('type') == 'timing':
+            continue
+        for layer in element:
+            if layer.tag not in {'EffectLayer', 'SubModelEffectLayer'}:
+                continue
+            for effect in layer.findall('Effect'):
+                count += 1
+                value = effect.get('settings')
+                if value is None:
+                    continue
+                ref = effect.get('ref')
+                if ref is not None and ref.isdigit() and int(ref) < len(rows) and rows[int(ref)] == value:
+                    continue
+                if value not in first:
+                    first[value] = len(rows)
+                    rows.append(value)
+                    ET.SubElement(database, 'Effect').text = value
+                if ref is not None:
+                    repointed += 1
+                effect.set('ref', str(first[value]))
+    tables = materialize_native_effect_tables(root)
+    return {'repointed': repointed, 'settings_added': len(rows) - before,
+            'effects': count, 'palettes_added': tables['palettes_added']}
+
+
 def replace_audio_references(root: ET.Element, new_audio: Path) -> int:
     new_name = new_audio.name
     changed = 0

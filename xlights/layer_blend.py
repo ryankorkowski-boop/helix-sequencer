@@ -115,11 +115,20 @@ def stamp_native_blends(root: ET.Element) -> int:
 
     The musical bed stamps itself. Spatial effects use Canvas so they
     composite against the selected lower layer instead of replacing it
-    with an opaque buffer.
+    with an opaque buffer. Only the inline ``settings`` value changes;
+    callers must run ``xlights.xml_io.sync_native_effect_refs`` before
+    writing so xLights, which reads ``EffectDB[ref]``, sees the keys.
     """
     changed = 0
+    database = [node.text or "" for node in root.findall("./EffectDB/Effect")]
     for effect in root.iter("Effect"):
-        settings = effect.attrib.get("settings") or ""
+        if effect.attrib.get("settings") is None and (effect.attrib.get("ref") or "").isdigit():
+            # Native-only effect: start from its EffectDB row, not an empty
+            # string, so stamping never discards the effect's own settings.
+            ref = int(effect.attrib["ref"])
+            settings = database[ref] if ref < len(database) else ""
+        else:
+            settings = effect.attrib.get("settings") or ""
         if "T_CHOICE_LayerMethod=" in settings:
             continue
         if effect.attrib.get("source") == "HelixMusicalBed":

@@ -9,6 +9,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from xlights.layer_blend import blend_settings, stamp_native_blends
+from xlights.xml_io import sync_native_effect_refs
 
 
 # Dark blue, not white. Real sequences resolve Effect palette="N" against
@@ -94,5 +95,7 @@ def apply_musical_bed(xsq_path: Path, duration_ms: int, section_energy: float = 
             })
             beds += 1
     stamped = stamp_native_blends(root)
+    native = sync_native_effect_refs(root)
     tree.write(xsq_path, encoding="utf-8", xml_declaration=True)
-    return {"models": models, "beds": beds, "level": level, "palette": palette_index, "blends_stamped": stamped}
+    return {"models": models, "beds": beds, "level": level, "palette": palette_index, "blends_stamped": stamped,
+            "native_refs_repointed": native["repointed"]}

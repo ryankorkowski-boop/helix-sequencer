@@ -15,6 +15,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from xlights.layer_blend import blend_settings
+from xlights.xml_io import sync_native_effect_refs
 
 
 # Fully saturated. White is not in the rotating set.
@@ -188,6 +189,8 @@ def apply_vivid_style(
             start = beats[index % len(beats)] if beats else 0
             if _add_on(_vivid_layer(effects_root, name), start, min(duration, start + 140), palette_for(name, start)):
                 added += 1
+    # xLights reads EffectDB[ref], not the inline settings written above.
+    native = sync_native_effect_refs(root)
     tree.write(xsq_path, encoding="utf-8", xml_declaration=True)
     return {
         "ac_models": len(ac_names),
@@ -196,6 +199,7 @@ def apply_vivid_style(
         "bed_kept": keep_bed,
         "hits": len(hits),
         "strategy": getattr(palette_for, "strategy", ""),
+        "native_refs_repointed": native["repointed"],
     }
 
 
