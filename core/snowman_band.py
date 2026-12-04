@@ -246,7 +246,10 @@ def _viseme_for_fragment(fragment: str) -> str:
     return "REST"
 
 
-def preferred_face_routing(layout_names: list[str], *, authored_face_models: Iterable[str] = ()) -> dict[str, Any]:
+def preferred_face_routing(
+    layout_names: list[str], *, authored_face_models: Iterable[str] = (),
+    declared_lead_models: Iterable[str] = (),
+) -> dict[str, Any]:
     normalized = [(name, normalize_name(name)) for name in layout_names]
     harmony_faces = [name for name, norm in normalized if any(token in norm for token in
                      ("harmony", "backup singer", "backing singer", "female singer", "singer female"))]
@@ -277,10 +280,28 @@ def preferred_face_routing(layout_names: list[str], *, authored_face_models: Ite
 
     # A unique authored mouth map is better evidence than a decorative name.
     # Unknown or ambiguous faces never get assigned to a separate vocal role.
-    authored_face_models = set(authored_face_models)
-    authored_leads = sorted((authored_face_models & set(layout_names)) - set(harmony_faces))
-    if len(authored_leads) == 1 and preferred_lead not in authored_leads:
+    mapped_faces = set(authored_face_models) & set(layout_names)
+    authored_leads = sorted(mapped_faces - set(harmony_faces))
+    declared = sorted(set(declared_lead_models))
+    lead_selection = "legacy_name" if preferred_lead else "none"
+    lead_warning = ""
+    if declared:
+        if len(declared) == 1 and declared[0] in mapped_faces:
+            preferred_lead = declared[0]
+            lead_selection = "declared"
+        else:
+            preferred_lead = ""
+            lead_selection = "invalid_declaration"
+            lead_warning = "Declare exactly one mapped face with HelixVocalRole=lead."
+    elif preferred_lead in authored_leads:
+        lead_selection = "mapped_name"
+    elif len(authored_leads) == 1:
         preferred_lead = authored_leads[0]
+        lead_selection = "unique_mapped"
+    elif len(authored_leads) > 1:
+        preferred_lead = ""
+        lead_selection = "ambiguous"
+        lead_warning = "Multiple mapped faces: mark the intended lead with HelixVocalRole=lead."
 
     lead_cycle: list[str] = []
     if native_leads:
@@ -295,13 +316,23 @@ def preferred_face_routing(layout_names: list[str], *, authored_face_models: Ite
     if not lead_cycle:
         lead_cycle.extend(mascot_custom or mascot_image or support_faces)
 
+    if lead_selection == "declared":
+        lead_cycle = [preferred_lead]
+    elif lead_warning:
+        lead_cycle = []
+
     surfaces = _unique(lyric_surfaces or mascot_custom or mascot_image or support_faces)
-    if authored_face_models:
-        preferred_harmony = next((name for name in harmony_faces if name in authored_face_models), "")
+    if mapped_faces or declared:
+        preferred_harmony = next((name for name in harmony_faces
+                                  if name in mapped_faces and name != preferred_lead and name not in declared), "")
     else:
         preferred_harmony = next(iter(harmony_faces), next((name for name in support_faces if name != preferred_lead), ""))
     return {
         "preferred_lead": preferred_lead,
+        "lead_selection": lead_selection,
+        "mapped_lead_candidates": authored_leads,
+        "declared_lead_models": declared,
+        "lead_warning": lead_warning,
         "preferred_harmony": preferred_harmony,
         "lead_cycle": lead_cycle,
         "support_faces": _unique(support_faces),
@@ -1074,7 +1105,14 @@ def build_snowman_band_plan(
             authored_face_models = {face.model for face in detect_singing_faces(parsed_layout.path, include_external=False)}
         except (OSError, ET.ParseError):
             pass
-    face_routing = preferred_face_routing(layout_names, authored_face_models=authored_face_models)
+    declared_leads = {
+        name for name, model in (getattr(parsed_layout, "models", {}) or {}).items()
+        if not getattr(model, "is_submodel", False)
+        and str((getattr(model, "raw_attrs", {}) or {}).get("HelixVocalRole", "")).strip().casefold() == "lead"
+    }
+    face_routing = preferred_face_routing(
+        layout_names, authored_face_models=authored_face_models, declared_lead_models=declared_leads,
+    )
     performers = _build_performer_catalog(face_routing)
     lyric_timeline = vt.build_lyric_timeline(lyric_events, vocal_peaks)
     song_parts = vt.build_song_parts(parts, vocal_peaks_ms=vocal_peaks, bass_peaks_ms=bass_peaks, drum_hits_ms=list(kicks) + list(snares) + list(hats))
