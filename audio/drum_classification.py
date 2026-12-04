@@ -151,6 +151,33 @@ def classify_drum_hit(features: dict[str, float], thresholds: DrumClassifierThre
     return drum_type, round(confidence, 3)
 
 
+
+def competing_metal_snare_support(
+    drum_type: str, picked_confidence: float, features: dict[str, float],
+    thresholds: DrumClassifierThresholds = DrumClassifierThresholds(),
+) -> dict[str, float] | None:
+    """Return heuristic evidence for an existing metal call competing with snare.
+
+    This deliberately cannot add or rename hits. The rule reuses the existing
+    snare eligibility and score and only evaluates existing metal calls.
+    """
+    if drum_type not in {"hihat", "cymbal"}:
+        return None
+    mid = _clamp(features.get("mid_ratio", 0.0))
+    high = _clamp(features.get("high_ratio", 0.0))
+    mid_low = _clamp(features.get("mid_low_ratio", 0.0))
+    sharp = _clamp(features.get("transient_sharpness", 0.0))
+    spread = _clamp(features.get("spectral_spread01", 0.0))
+    if not (mid >= thresholds.snare_mid_ratio_min and sharp >= thresholds.snare_sharpness_min
+            and high < 0.60 and mid_low < 0.35):
+        return None
+    snare = _clamp(mid * .48 + sharp * .30 + spread * .12 + (1.0 - high) * .10)
+    margin = round(_clamp(picked_confidence) - snare, 4)
+    if snare < thresholds.low_confidence_min or margin > thresholds.ambiguous_margin_min:
+        return None
+    return {"metal_support": round(float(picked_confidence), 4), "snare_support": round(snare, 4),
+            "metal_minus_snare": margin, "minimum_metal_margin": thresholds.ambiguous_margin_min}
+
 def classify_tom_class(features: dict[str, float], thresholds: DrumClassifierThresholds = DrumClassifierThresholds()) -> tuple[str, float]:
     if float(features.get("mid_low_ratio", 0.0) or 0.0) < thresholds.tom_mid_low_ratio_min:
         return "mid", 0.0

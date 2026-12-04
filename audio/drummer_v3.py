@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 import librosa
 import numpy as np
-from audio.drum_classification import DrumEvent, DrumClassifierThresholds, classify_drum_hit
+from audio.drum_classification import DrumEvent, DrumClassifierThresholds, classify_drum_hit, competing_metal_snare_support
 from core.bounded_audio import hpss, spectral_descriptors
 
 ANALYSIS_HOP_LENGTH = 512
@@ -30,6 +30,7 @@ class DrumDetectionConfig:
     entrance_search_seconds: float = 30.0
     entrance_support_seconds: float = 1.4
     entrance_preroll_seconds: float = 0.08
+    strict_ambiguous_metal: bool = False
 
 
 def _norm01(values):
@@ -61,9 +62,9 @@ def _tom_class_from_spectrum(spectrum, freqs):
     return name, concentration, pitch
 
 
-def analyze_drummer_audio(audio_path: Path):
+def analyze_drummer_audio(audio_path: Path, *, config=None):
     y, sr = librosa.load(str(audio_path), sr=None, mono=True)
-    return analyze_drummer_samples(y, sr)
+    return analyze_drummer_samples(y, sr, config=config)
 
 
 def analyze_drummer_samples(y, sr, *, onset_delta=None, config=None):
@@ -78,7 +79,8 @@ def analyze_drummer_samples(y, sr, *, onset_delta=None, config=None):
                        hpss_margin=1.0, onset_delta=config.onset_delta if onset_delta is None else onset_delta,
                        onset_wait=config.onset_wait, timing_refinement="none_detected_transient_grid",
                        used_hpss_percussive_evidence=True, min_percussive_ratio=config.min_percussive_ratio,
-                       context_n_fft=None, onset_audit=[], typed_event_count=0)
+                       context_n_fft=None, onset_audit=[], typed_event_count=0,
+                       strict_ambiguous_metal=bool(config.strict_ambiguous_metal))
     if not len(y):
         return [], diagnostics
     harmonic, perc = hpss(y, sr)
@@ -204,6 +206,21 @@ def analyze_drummer_samples(y, sr, *, onset_delta=None, config=None):
             audit[loser.frequency_band_info["onset_index"]].update(rejection_reason="same_family_compression",scheduler_decision="not_submitted")
         else:
             compressed.append(event)
+    if config.strict_ambiguous_metal:
+        # Apply after entrance and same-family compression so abstention cannot
+        # move a neighboring attack or admit a different hit in its place.
+        restrained = []
+        thresholds = DrumClassifierThresholds(low_confidence_min=config.low_confidence_min)
+        for event in compressed:
+            competition = competing_metal_snare_support(
+                event.drum_type, event.confidence, event.frequency_band_info, thresholds)
+            if competition is None:
+                restrained.append(event)
+                continue
+            audit[event.frequency_band_info["onset_index"]].update(
+                rejection_reason="ambiguous_metal_vs_snare", scheduler_decision="not_submitted",
+                competing_support=competition)
+        compressed = restrained
     from collections import Counter
     diagnostics.update(onset_candidate_count=len(audit), accepted_onset_count=len(compressed),
                        typed_event_count=len(compressed), event_types=dict(Counter(e.drum_type for e in compressed)),

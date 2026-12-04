@@ -2,6 +2,14 @@
 
 Release status lives in `BETA_1_4_RELEASE_CHECKLIST.md`. Release is not approved.
 
+## December 4 · B03 review explains where a cue was lost
+
+- Goal: distinguish never detected, wrong instrument, rejected, scheduled and native evidence without allowing reference labels into detection. Keep suspicious metal cues dark in an opt-in experiment rather than substituting a snare cue.
+- Files: existing drummer classifier/analyzer and native export flag; independent review scorer and focused tests; [receipt instructions](docs/DRUM_REVIEW_STAGE_RECEIPT.md).
+- Preserved: default audio classification, legacy and split snare routes, onset timestamps, geometry, timing/transport, locked Starry Night, and full-band vocal gate.
+- Verification: exact-head native A/B on the standalone dry drum WAV and separately frozen Truths scoring, 66 frames each at 50 ms. The first 3.3 s still scored 0/10 snares and 3/6 kicks with both settings. Six CC0 Potassium inputs preserved all surviving clocks and types, removing five borderline metal calls. No labeled evidence that these five calls were wrong.
+- Limits and next action: the candidate is **not promoted**. Require separate labeled snare/metal holdout including true overlaps and no-snare controls before assessing changes to audio classification. Full-band acceptance remains blocked.
+
 ## December 4 · Keep rapid split-snare strikes visible on one surface
 
 - Goal: one shared snare surface must re-light for each representable strike, not smear alternating hands into a single light.

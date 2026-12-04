@@ -10,7 +10,7 @@ from pathlib import Path
 from animation.cymbal_lighting import DECAY_MS, SHIMMER_SOFT_GAIN, decay_intervals
 
 from audio.drummer_v3 import analyze_drummer_audio as _analyze_real_audio
-from audio.drummer_v3 import ANALYSIS_ENGINE
+from audio.drummer_v3 import ANALYSIS_ENGINE, DrumDetectionConfig
 from tools.drummer_v3_visual_masks import load_spec
 from mapping.drum_mapper import (
     DRUMMER_COMPONENTS,
@@ -298,6 +298,7 @@ def inject_drummer_v3(
     review_path: str | Path | None = None,
     calibration_path: str | Path | None = None,
     kit: str = "legacy",
+    strict_ambiguous_metal: bool = False,
 ) -> dict[str, object]:
     base_xsq = Path(base_xsq)
     output_xsq = Path(output_xsq)
@@ -324,8 +325,14 @@ def inject_drummer_v3(
     if transcription_path is None:
         if review_path is not None or calibration_path is not None:
             raise ValueError("Review and calibration require a source-bound drum transcription")
-        typed_events, diagnostics = _analyze_real_audio(audio_path)
+        if strict_ambiguous_metal:
+            typed_events, diagnostics = _analyze_real_audio(
+                audio_path, config=DrumDetectionConfig(strict_ambiguous_metal=True))
+        else:
+            typed_events, diagnostics = _analyze_real_audio(audio_path)
     else:
+        if strict_ambiguous_metal:
+            raise ValueError("The metal uncertainty guard applies to automatic audio detection, not a supplied transcription.")
         from audio.drum_transcription import load_drum_transcription
         typed_events, diagnostics = load_drum_transcription(transcription_path, audio_path, review_path, calibration_path)
     engine = diagnostics.get("analysis_engine", ANALYSIS_ENGINE)
@@ -551,6 +558,8 @@ def main() -> int:
     parser.add_argument("--drum-review", type=Path, help="Source-bound reviewed identities for existing tom attacks")
     parser.add_argument("--drum-calibration", type=Path, help="Source-bound attack/body tom exemplars for unresolved identities")
     parser.add_argument("--kit", choices=("legacy", "owner_nine"), default="legacy")
+    parser.add_argument("--strict-ambiguous-metal", action="store_true",
+                        help="Withhold a hi-hat/cymbal cue when the same onset has competing snare evidence.")
     args = parser.parse_args()
 
     report = inject_drummer_v3(
@@ -562,6 +571,7 @@ def main() -> int:
         review_path=args.drum_review,
         calibration_path=args.drum_calibration,
         kit=args.kit,
+        strict_ambiguous_metal=args.strict_ambiguous_metal,
     )
     payload = json.dumps(report, indent=2, sort_keys=True)
     print(json.dumps({k:v for k,v in report.items() if k not in {"analysis", "event_audit"}}, indent=2))
