@@ -3,6 +3,7 @@ from __future__ import annotations
 import math
 import json
 import re
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
@@ -245,7 +246,7 @@ def _viseme_for_fragment(fragment: str) -> str:
     return "REST"
 
 
-def preferred_face_routing(layout_names: list[str]) -> dict[str, Any]:
+def preferred_face_routing(layout_names: list[str], *, authored_face_models: Iterable[str] = ()) -> dict[str, Any]:
     normalized = [(name, normalize_name(name)) for name in layout_names]
     harmony_faces = [name for name, norm in normalized if any(token in norm for token in
                      ("harmony", "backup singer", "backing singer", "female singer", "singer female"))]
@@ -274,6 +275,13 @@ def preferred_face_routing(layout_names: list[str]) -> dict[str, Any]:
     elif mascot_image:
         preferred_lead = mascot_image[0]
 
+    # A unique authored mouth map is better evidence than a decorative name.
+    # Unknown or ambiguous faces never get assigned to a separate vocal role.
+    authored_face_models = set(authored_face_models)
+    authored_leads = sorted((authored_face_models & set(layout_names)) - set(harmony_faces))
+    if len(authored_leads) == 1 and preferred_lead not in authored_leads:
+        preferred_lead = authored_leads[0]
+
     lead_cycle: list[str] = []
     if native_leads:
         lead_cycle.extend(native_leads)
@@ -282,13 +290,19 @@ def preferred_face_routing(layout_names: list[str]) -> dict[str, Any]:
     elif mascot_image:
         lead_cycle.append(mascot_image[0])
     lead_cycle.extend(support_faces)
+    if preferred_lead in authored_leads and preferred_lead not in lead_cycle:
+        lead_cycle.insert(0, preferred_lead)
     if not lead_cycle:
         lead_cycle.extend(mascot_custom or mascot_image or support_faces)
 
     surfaces = _unique(lyric_surfaces or mascot_custom or mascot_image or support_faces)
+    if authored_face_models:
+        preferred_harmony = next((name for name in harmony_faces if name in authored_face_models), "")
+    else:
+        preferred_harmony = next(iter(harmony_faces), next((name for name in support_faces if name != preferred_lead), ""))
     return {
         "preferred_lead": preferred_lead,
-        "preferred_harmony": next(iter(harmony_faces), next((name for name in support_faces if name != preferred_lead), "")),
+        "preferred_harmony": preferred_harmony,
         "lead_cycle": lead_cycle,
         "support_faces": _unique(support_faces),
         "lyric_surfaces": surfaces,
@@ -1017,6 +1031,7 @@ def _build_sequence_face_instructions(
                 "face_definition": instruction.get("face_definition", ""),
                 "face_definition_origin": instruction.get("face_definition_origin", "explicit"),
                 "mouth_shape": mouth_shape,
+                "eyes": instruction.get("eyes", "authored"),
                 "mouth_submodel": instruction.get("mouth_submodel", ""),
                 "phoneme": instruction.get("phoneme", ""),
                 "intensity": instruction.get("intensity", 0.0),
@@ -1052,7 +1067,14 @@ def build_snowman_band_plan(
     keyboard_ownership_threshold: float = 0.7,
 ) -> dict[str, Any]:
     layout_names = sorted(getattr(parsed_layout, "models", {}).keys()) if parsed_layout is not None else []
-    face_routing = preferred_face_routing(layout_names)
+    authored_face_models = set()
+    if getattr(parsed_layout, "path", None):
+        from core.singing_face_discovery import detect_singing_faces
+        try:
+            authored_face_models = {face.model for face in detect_singing_faces(parsed_layout.path, include_external=False)}
+        except (OSError, ET.ParseError):
+            pass
+    face_routing = preferred_face_routing(layout_names, authored_face_models=authored_face_models)
     performers = _build_performer_catalog(face_routing)
     lyric_timeline = vt.build_lyric_timeline(lyric_events, vocal_peaks)
     song_parts = vt.build_song_parts(parts, vocal_peaks_ms=vocal_peaks, bass_peaks_ms=bass_peaks, drum_hits_ms=list(kicks) + list(snares) + list(hats))
