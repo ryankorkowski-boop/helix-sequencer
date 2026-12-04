@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 import shutil
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -224,6 +225,33 @@ def _visual_submodel_names() -> set[str]:
     }
 
 
+def _separate_snare_surface_events(
+    rows: list[dict[str, object]], frame_ms: int,
+) -> list[dict[str, object]]:
+    """Keep distinct strike attacks on the shared snare surface.
+
+    Where two strikes occupy adjacent render frames, a full dark frame would
+    erase the earlier strike. Keep both cues and leave no forced gap there.
+    """
+    strikes: dict[int, dict[str, object]] = {}
+    for row in sorted(rows, key=lambda item: int(item["start_ms"])):
+        start = int(row["start_ms"])
+        frame = round(start / frame_ms)
+        previous = strikes.get(frame)
+        if previous is None:
+            strikes[frame] = dict(row)
+        elif float(row["intensity"]) > float(previous["intensity"]):
+            previous["intensity"] = row["intensity"]
+            previous["end_ms"] = max(int(row["end_ms"]), int(previous["end_ms"]))
+    frames = sorted(strikes)
+    for frame, following in zip(frames, frames[1:]):
+        row = strikes[frame]
+        release = frame_ms if following - frame >= 2 else 0
+        boundary_ms = following * frame_ms - release
+        row["end_ms"] = min(int(row["end_ms"]), boundary_ms)
+    return [strikes[frame] for frame in frames]
+
+
 def _merge_visual_events(
     rows: list[dict[str, object]],
 ) -> list[dict[str, object]]:
@@ -435,12 +463,18 @@ def inject_drummer_v3(
                 }
             )
 
+    timing = re.fullmatch(r"\s*([1-9]\d*)\s*ms\s*", root.findtext("head/sequenceTiming") or "")
+    frame_ms = int(timing.group(1)) if timing else 50
     visual_placements = 0
     for visual_name, rows in visual_rows.items():
         if visual_name.endswith(("_CYMBAL_LEFT_SURFACE", "_CYMBAL_RIGHT_SURFACE")):
             visual_placements += _add_cymbal_shimmer(visual_layers[visual_name], rows, engine)
             continue
-        for row in _merge_visual_events(rows):
+        if kit == "owner_nine" and visual_name == f"{DRUMMER_V3_MODEL}_SNARE_SURFACE":
+            emitted_rows = _separate_snare_surface_events(rows, frame_ms)
+        else:
+            emitted_rows = _merge_visual_events(rows)
+        for row in emitted_rows:
             _add_on(
                 visual_layers[visual_name],
                 int(row["start_ms"]),

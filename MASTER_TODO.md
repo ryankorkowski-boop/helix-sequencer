@@ -2,6 +2,13 @@
 
 Release status lives in `BETA_1_4_RELEASE_CHECKLIST.md`. Release is not approved.
 
+## December 4 · Keep rapid split-snare strikes visible on one surface
+
+- Goal: one shared snare surface must re-light for each representable strike, not smear alternating hands into a single light.
+- Changes: `tools/integrate_drummer_v3_into_xsq.py` separates split-kit surface hits only; `tests/test_drummer_v3_xsq_integration.py` covers the same timestamp grid and the unchanged legacy route.
+- Preserve the original onset and hands. Leave a single dark frame only when there is room; keep adjacent-frame strikes consecutive. Within-frame duplicates share one rendered surface cue. Legacy kit, kick, cymbal decay, sound classification, channel geometry and actuator routing are unchanged.
+- Verified: 66 native frames at 50 ms on the isolated Truths replay. The second snare pulse returns at 2800 ms after a dark frame at 2750 ms; it was continuously lit before. Only 47 shared snare nodes changed. Fixtures use timed reference events, not automatic detection. No video or release approval.
+
 ## December 4 · Split-snare XSQ export uses its selected kit
 
 - Goal: stop the opt-in owner-nine exporter from crashing on the first left or right snare hit.
