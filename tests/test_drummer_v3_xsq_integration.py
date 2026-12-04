@@ -200,3 +200,40 @@ def test_exporter_uses_selected_kit_for_alternating_snare_counts(tmp_path, monke
         assert surface is not None
         assert [x.get("startTime") for x in surface.findall("Effect")] == ["100", "500"]
         assert receipt["visual_placement_count"] > 2
+
+
+def test_split_snare_surface_retriggers_without_erasing_adjacent_frames(tmp_path, monkeypatch):
+    from tools import integrate_drummer_v3_into_xsq as exporter
+    from mapping.drum_mapper import OWNER_NINE_COMPONENTS
+
+    audio = tmp_path / "strike.wav"
+    audio.touch()
+    for kit, targets, expected in (
+        ("owner_nine", OWNER_NINE_COMPONENTS, [("2650", "2700"), ("2750", "2875")]),
+        ("legacy", DRUMMER_COMPONENTS, [("2650", "2875")]),
+    ):
+        base = tmp_path / f"{kit}.xsq"
+        out = tmp_path / f"{kit}-render.xsq"
+        root = ET.Element("xsequence")
+        ET.SubElement(ET.SubElement(root, "head"), "sequenceTiming").text = "50 ms"
+        container = ET.SubElement(root, "ElementEffects")
+        for target in targets:
+            ET.SubElement(container, "Element", {"type": "model", "name": target})
+        ET.ElementTree(root).write(base)
+        monkeypatch.setattr(exporter, "_analyze_real_audio", lambda _: ([
+            DrumEvent(2.65, 0.9, 0.9, {}, 1, "snare"),
+            DrumEvent(2.75, 0.9, 0.9, {}, 2, "snare"),
+        ], {}))
+        receipt = exporter.inject_drummer_v3(base, out, audio, kit=kit)
+        lanes = ET.parse(out).findall(
+            "./ElementEffects/Element[@name='HX_SNOWMAN_DRUMMER_V3_SNARE_SURFACE']/EffectLayer/Effect"
+        )
+        assert [(f.get("startTime"), f.get("endTime")) for f in lanes] == expected, (kit, [(f.get("startTime"), f.get("endTime")) for f in lanes])
+        assert receipt["event_count"] == 2
+        assert receipt["scheduled_drum_type_counts"]["snare"] == 2
+
+    rows = [{"start_ms": t, "end_ms": t + 140, "intensity": amp}
+            for t, amp in [(100, .6), (112, .9), (150, .8), (300, .7)]]
+    distinct = exporter._separate_snare_surface_events(rows, 50)
+    assert [(r["start_ms"], r["end_ms"]) for r in distinct] == [(100, 150), (150, 250), (300, 440)]
+    assert distinct[0]["intensity"] == .9
