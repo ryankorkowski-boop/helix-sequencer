@@ -3,6 +3,15 @@
 Release status lives in `BETA_1_4_RELEASE_CHECKLIST.md`. Release is not approved.
 
 
+## December 4 · R03/R10 Windows collector must accept the current four-step receipt
+
+**Goal:** Do not reject an otherwise passing portable bundle just because the current smoke gained a GUI check.
+**Cause:** GitHub Windows run 47285665829 passed FSEQ, LOR, xLights, and variant selection; the collector hard-coded equality to the old three-step set. It rejected a checksum-matching artifact from candidate `e43f5de94c435fafd5ee05aa7a9a881dedee4648`.
+**Changed:** `tools/package_beta_installers.py` checks all four required smoke steps exactly once, each with an integer exit code of zero. `tests/test_beta_installer_bundle.py` uses the current receipt and rejects missing, failed, and duplicate GUI checks.
+**Preserved:** Run/commit and file-hash provenance, Android requirements, debug signing caveat and release approval. Older three-step receipts remain historical evidence and are not eligible for new combined reviews.
+**Verification:** Focused packaging tests and a replay against the actual hosted Windows artifact; see #272. No Windows external-player/hardware claim, no merge, no release. Run actual same-SHA assembly only when both platform and native gates are green.
+
+
 ## December 4 · R01–R03 isolated media-safe platform review
 
 **Goal:** Exercise Windows portable and Android APIs 30/36 from one candidate without requiring a release tag or processing owner music in hosted smoke tests.
