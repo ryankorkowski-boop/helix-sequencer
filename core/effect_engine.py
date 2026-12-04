@@ -10961,6 +10961,10 @@ def run_variant(
 
     from core.native_face_instructions import exclusive_face_targets
     from core.singing_face_discovery import detect_singing_faces
+    lead_routing = snowman_band_payload.get("face_routing", {}) or {}
+    if lead_routing.get("lead_warning"):
+        log(f"[WARN] {lead_routing['lead_warning']} Mapped lead candidates: "
+            + ", ".join(lead_routing.get("mapped_lead_candidates", [])))
     planned_face_models = {
         str(cue.get("target_model", ""))
         for cue in ((snowman_band_payload.get("xlights_translation", {}) or {}).get("sequence_effect_instructions") or [])
