@@ -3,6 +3,14 @@
 Release status lives in `BETA_1_4_RELEASE_CHECKLIST.md`. Release is not approved.
 
 
+## December 4 · R04 isolated synthetic native xLights proof
+
+**Goal:** Test native xLights channel output from the current platform code without the full-song/private-audio workflow.
+**Changed:** `validation/synthetic_native_proof.py`, `tests/test_synthetic_native_review.py`, and the isolated `beta14-native-synthetic-review.yml` CI route. Reuses the existing giant keyboard rungs, physical drummer, CTB16PC and authored two-band probes with pinned xLights 2026.18. Only the JSON receipt is retained; no soundtrack, movie or show is uploaded.
+**Preserved:** Product, layout, choreography, rendering and approval logic. The existing full-song workflow is neither changed nor triggered. Successful synthetic diagnostics cannot qualify lead/harmony, real-song performance, visual acceptance, full Infinity or release.
+**Verification:** Focused receipt/failure/workflow and export tests; hosted native run to verify actual decoded outputs, see #272.
+
+
 ## December 4 · R01–R03 isolated media-safe platform review
 
 **Goal:** Exercise Windows portable and Android APIs 30/36 from one candidate without requiring a release tag or processing owner music in hosted smoke tests.
