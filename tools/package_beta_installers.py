@@ -138,8 +138,12 @@ def verify_windows(outer: Path, destination: Path, source_sha: str, run: dict) -
                 require(data[:2] == b'MZ', f'Windows executable header missing: {name}')
         smoke = read_json(windows, 'Helix/VALIDATION.json')
         require(smoke['source_lms_preserved'] is True, 'Windows source preservation failed')
-        require({s['step'] for s in smoke['steps'] if s['returncode'] == 0} ==
-                {'native_fseq', 'lor_engine', 'xlights_engine'}, 'Windows packaged smoke incomplete')
+        required_steps = {'native_fseq', 'lor_engine', 'xlights_engine', 'variant_gui_selection'}
+        steps = smoke['steps']
+        require(len(steps) == len(required_steps) and
+                {step['step'] for step in steps} == required_steps and
+                all(type(step['returncode']) is int and step['returncode'] == 0 for step in steps),
+                'Windows packaged smoke incomplete')
         return {'build': receipt, 'smoke': smoke}
 
 

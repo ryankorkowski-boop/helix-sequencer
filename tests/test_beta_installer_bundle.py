@@ -24,7 +24,7 @@ def zipped(files):
 
 
 def fixture_inputs(tmp_path, *, windows_commit=SHA, android_commit=SHA, corrupt_engine=False,
-                   corrupt_windows=False, failed_decode=False,
+                   corrupt_windows=False, failed_decode=False, windows_steps=None,
                    android_modes=('xlights', 'lor', 'real-rgb', 'full-song', 'band-off')):
     """Tiny synthetic archives test rejection contracts, not executable behavior."""
     runs = {role: {'id': i, 'run_number': i, 'run_attempt': 1, 'head_sha': SHA,
@@ -36,8 +36,11 @@ def fixture_inputs(tmp_path, *, windows_commit=SHA, android_commit=SHA, corrupt_
     manifest = {'schema': 'helix.windows.build.v1', 'commit': windows_commit,
                 'github_run_id': runs['windows']['id'], 'github_repository': REPO,
                 'files': {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}}
+    if windows_steps is None:
+        windows_steps = [(step, 0) for step in
+                         ('native_fseq', 'lor_engine', 'xlights_engine', 'variant_gui_selection')]
     smoke = {'source_lms_preserved': True, 'steps': [
-        {'step': step, 'returncode': 0} for step in ('native_fseq', 'lor_engine', 'xlights_engine')]}
+        {'step': step, 'returncode': returncode} for step, returncode in windows_steps]}
     files.update({'BUILD_PROVENANCE.json': json.dumps(manifest), 'VALIDATION.json': json.dumps(smoke)})
     if corrupt_windows:
         files['Helix.exe'] = b'MZchanged gui'
@@ -164,6 +167,15 @@ def test_android_requires_each_current_preview_mode_exactly_once(tmp_path, modes
     with pytest.raises(ValueError, match='Android decode proof incomplete'):
         build(tmp_path, android_modes=modes)
     assert not (tmp_path / 'delivery').exists()
+
+
+@pytest.mark.parametrize("gui_steps", [[], [("variant_gui_selection", 1)],
+                                        [("variant_gui_selection", 0)] * 2])
+def test_windows_combined_review_requires_one_successful_gui_check(tmp_path, gui_steps):
+    steps = [(step, 0) for step in ("native_fseq", "lor_engine", "xlights_engine")]
+    with pytest.raises(ValueError, match="Windows packaged smoke incomplete"):
+        build(tmp_path, windows_steps=steps + gui_steps)
+    assert not (tmp_path / "delivery").exists()
 
 
 def test_existing_delivery_is_preserved_on_rerun(tmp_path):
