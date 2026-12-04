@@ -2,6 +2,14 @@
 
 Release status lives in `BETA_1_4_RELEASE_CHECKLIST.md`. Release is not approved.
 
+## December 4 · E06 post-pass settings never reached xLights
+
+**Cause:** `core/effect_engine.py` runs `materialize_native_effect_tables` and then the musical bed and vivid style post passes. Those passes write only the Helix `settings` attribute. xLights reads `EffectDB[ref]` (or the element text) and never reads `settings` (`src-core/render/SequenceElements.cpp`). Every vivid effect was written without a `ref`, so xLights loaded it with empty settings: a flat On at full level instead of the authored 100→0 fade. Every effect stamped by `stamp_native_blends` kept its old ref, so no `T_CHOICE_LayerMethod`, Canvas or mix key reached xLights.
+**Evidence:** 12-second clip of `Helix Audiolights.mp3` (30–42 s, SHA-256 `51ee5601…21a8`), band_stage fixture layout, `HELIX_REQUIRE_NEURAL_STEMS=0`. Base `97e2d677`: 706 placed effects, 470 missing `ref`, 236 stale `ref`, 0 native rows with blend keys. This branch: 0 missing, 0 stale, 706 with blend keys (592 Normal, 114 Layered with Canvas), and 470 vivid fades now native. Placement, timing, palettes and inline settings are identical.
+**Change:** `xlights.xml_io.sync_native_effect_refs` re-points refs to rows equal to the inline settings and appends rows only when needed. It never rewrites an existing row and leaves documents that were never materialized alone. The bed and vivid passes call it before writing. `stamp_native_blends` now starts native-only effects from their EffectDB row. `core/effect_layering_engine.py` no longer gives two time-overlapping effects the same layer name. Before the fix, 88 of 400 fuzz seeds did. `tools/validate_native_layering.py` checks refs, stale settings, official blend labels, Canvas source layers, same-layer overlaps and the group/submodel element types against a layout.
+**Tests:** `tests/test_e06_native_layering_validation.py` has 11 tests. The full suite has 2,865 passed, 6 skipped and 1 failed. The failure is `test_approval_collection.py::test_static_band_materials_attach_after_instrument_rows_are_replaced`, which also fails on base, where 2,854 passed; #293 addresses it.
+**Visual impact, not approved:** xLights will now honor the bed level (12–28%), vivid fades and Layered/Canvas blends on spatial effects. This should dim the output compared with base, but no native render or MP4 was made. Owner visual review is required. Nothing has been merged or released.
+
 ## November 27 · Empty weaver layers were the 79% load
 
 **Cause:** Not a stall. The Infinity XSQ has 75,117 effect layers and 61,359 of them are empty. `run_variant` called `ensure_layer` for base, motion, and accent on every model and group before placing anything. xLights prints `Effects Loaded` after every layer, while the percent only moves when an effect node is loaded. At 600s it had walked about 93% of layers and 79% of effects.
