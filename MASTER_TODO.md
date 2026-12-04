@@ -2,6 +2,14 @@
 
 Release status lives in `BETA_1_4_RELEASE_CHECKLIST.md`. Release is not approved.
 
+## December 4 · Split-snare XSQ export uses its selected kit
+
+- Goal: stop the opt-in owner-nine exporter from crashing on the first left or right snare hit.
+- Changes: `tools/integrate_drummer_v3_into_xsq.py` uses the resolved targets for counts and receipt; `tests/test_drummer_v3_xsq_integration.py` exercises the exporter with alternating snares, the shared lit snare surface, and an unchanged legacy control.
+- Evidence: at Truths draft #291 head `7d699e61`, the controlled pair raised `KeyError` before the fix. After the fix, both kits export and report the correct targets. This injects authored detector events and uses the pinned mapper, native V3 model and XSQ writer; it does not measure recognition or render video.
+- Preserved: default kit, kit selection, layout validation, onset timing, visual palettes and placement.
+- Still open: native xLights playback and independent verification of colored surfaces and motion against Truths. No visual acceptance or release; this defect is not established as the cause of the rejected sampler.
+
 ## November 27 · Empty weaver layers were the 79% load
 
 **Cause:** Not a stall. The Infinity XSQ has 75,117 effect layers and 61,359 of them are empty. `run_variant` called `ensure_layer` for base, motion, and accent on every model and group before placing anything. xLights prints `Effects Loaded` after every layer, while the percent only moves when an effect node is loaded. At 600s it had walked about 93% of layers and 79% of effects.
