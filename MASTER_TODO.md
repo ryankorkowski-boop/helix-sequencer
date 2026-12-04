@@ -2,6 +2,15 @@
 
 Release status lives in `BETA_1_4_RELEASE_CHECKLIST.md`. Release is not approved.
 
+
+## December 4 · R01–R03 isolated media-safe platform review
+
+**Goal:** Exercise Windows portable and Android APIs 30/36 from one candidate without requiring a release tag or processing owner music in hosted smoke tests.
+**Changed:** Windows and Android workflow files, `tools/generate_platform_smoke_audio.py`, `tools/portable_worker_smoke.py`, and `tests/test_platform_smoke_audio.py`. The two platform jobs accept a push to the exact designated review branch. Windows smoke passes an explicit test WAV; Android transcodes generated PCM to 8-second and 238-second MP3 inputs. No real audio files were added.
+**Preserved:** Application logic, Android SDK/device matrix, instrumentation and decode gates, Windows GUI/build tests, checksums, and release guards. A normal local invocation of the Windows smoke helper still uses its prior input if no explicit fixture is given.
+**Evidence:** 84 fixture, platform-source, recovery and packaging tests passed. FFmpeg independently produced/decode-probed both MP3 fixture durations. Branch trigger audit found only Windows and Android workflows matched the selected ref and changed paths.
+**Limitations:** Generated audio is a transport/encoding/runtime diagnostic, not musical acceptance. Hosted workflows and real hardware remain to be verified. Android artifact signing and Windows upgrade/device acceptance are unchanged. No release, photos, private media, or website changes.
+
 ## December 4 · S07 stacked approval-collection test reconciliation (R07 / #292)
 
 - **Goal:** Reconcile the inherited steady-material test on the exact S07 review head `caf08ebf6b6c2cb43d815ba23804dedb998a3d65`, above recovery integration `97e2d67701b2f9905ee4da48a0092e35fdb0009a`. This is not the separate #273 root branch takeover.

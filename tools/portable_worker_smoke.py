@@ -38,6 +38,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--worker',type=Path,required=True)
     p.add_argument('--output',type=Path,required=True)
+    p.add_argument('--audio',type=Path,help='Explicit controlled audio fixture for platform CI')
     a=p.parse_args(); worker=a.worker.resolve(); out=a.output.resolve();out.mkdir(parents=True,exist_ok=True)
     root=Path(__file__).resolve().parents[1]
     results=[]
@@ -60,11 +61,17 @@ def main():
     (out/'pixels.csv').write_text('channel,x,y,kind\n1,0,0,rgb\n4,1,1,rgb\n')
     run(['--helix-fseq-preview',out/'probe.fseq','--pixel-map',out/'pixels.csv','--output',out/'native.mp4','--width','64','--height','64'],'native_fseq')
     assert json.loads((out/'native.pixel_preview.json').read_text())['frames']==4
-    # Real repository audio runs the packaged sequencing engine in both modes.
+    # Hosted review uses an explicit generated fixture. Local runs preserve
+    # their previous default so maintained real-song comparisons still work.
     import imageio_ffmpeg
-    candidates=sorted(root.glob('*.mp3'))
-    assert candidates,'No real repository audio for portable smoke'
-    source=next((f for f in candidates if 'Tinsel' in f.name),candidates[0])
+    if a.audio is not None:
+        source = a.audio.resolve(strict=True)
+        audio_fixture_kind = 'explicit'
+    else:
+        candidates = sorted(root.glob('*.mp3'))
+        assert candidates, 'No real repository audio for portable smoke'
+        source = next((f for f in candidates if 'Tinsel' in f.name), candidates[0])
+        audio_fixture_kind = 'repository'
     audio=out/'real_excerpt.wav'
     ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
     subprocess.run([ffmpeg,'-v','error','-y','-i',str(source),'-t','8',str(audio)],check=True)
@@ -92,7 +99,7 @@ def main():
     assert len(movies)==8 and all(p.with_suffix('.xsq').is_file() for p in movies)
     variants = verify_movies(movies, audio, ffmpeg)
     run(['--helix-gui-smoke', show], 'variant_gui_selection')
-    (out/'verification.json').write_text(json.dumps({'steps':results,'real_audio_source':source.name,
+    (out/'verification.json').write_text(json.dumps({'steps':results,'real_audio_source':source.name,'audio_fixture_kind':audio_fixture_kind,
         'source_lms_preserved':True,'legacy_lor_import_in_vendor_app_verified':False,
         'variant_movies':variants,'windows_external_player_verified':False,
         'stem_path':'diagnostic_hpss','demucs_executed':False},indent=2)+'\n')

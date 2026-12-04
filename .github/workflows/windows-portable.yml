@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches:
+      - dot/beta14-platform-review-20261204
       - feature/windows-gui-portable-20261010
       - codex/gui-complete-integration-20261012
       - feature/android-offline-app-20261013
@@ -126,7 +127,12 @@ jobs:
             throw "Packaged GUI smoke failed: $gui"
           }
       - name: Exercise packaged native FSEQ rendering
-        run: python tools/portable_worker_smoke.py --worker dist/Helix/HelixCLI.exe --output portable_smoke
+        shell: pwsh
+        run: |
+          $audio = Join-Path $env:RUNNER_TEMP "helix-platform-smoke.wav"
+          python -m tools.generate_platform_smoke_audio --seconds 8 --output "$audio"
+          if ($LASTEXITCODE -ne 0) { throw "Could not generate smoke fixture" }
+          python tools/portable_worker_smoke.py --worker dist/Helix/HelixCLI.exe --output portable_smoke --audio "$audio"
       - name: Preserve packaged worker diagnostics
         if: always()
         uses: actions/upload-artifact@v4
