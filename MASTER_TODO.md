@@ -2,6 +2,14 @@
 
 Release status lives in `BETA_1_4_RELEASE_CHECKLIST.md`. Release is not approved.
 
+## December 4 · S07 stacked approval-collection test reconciliation (R07 / #292)
+
+- **Goal:** Reconcile the inherited steady-material test on the exact S07 review head `caf08ebf6b6c2cb43d815ba23804dedb998a3d65`, above recovery integration `97e2d67701b2f9905ee4da48a0092e35fdb0009a`. This is not the separate #273 root branch takeover.
+- **Changed:** `tests/test_approval_collection.py` and this ledger only. Reused just the stronger #273 test from `26515967f3c0d608cd45313714f358a1f36002c9`. It asserts a single 0–1000 ms fixed-intensity authored material cue with the exact nonwhite color, and checks the existing 103–207 ms bass-string row is byte-identical and not duplicated.
+- **Preserved:** No exporter, capture, visual gate, conductor, S07 independent piano routing, or vocal admission/identity/timing code changed. No visual acceptance or render claimed; the test inspects editable sequence effects only.
+- **Local evidence:** Python 3.12 baseline `python -m pytest -q tests/test_approval_collection.py`: 1 failed, 13 passed; stale expectation `0,400,800` versus actual `0`. On this change, approval collection, xLights effect contract, sequence builder, all top-level piano test modules, and independent vocals: 76 passed and 8 subtests passed. Full-suite command: `python -m pytest -q -p no:cacheprovider`; see the final verification in the issue #272 handoff or draft PR.
+- **Risk / deferred:** Test-only; no output delta expected. S07's earlier native diagnostics are not evidence of approval or qualified singers. Do not merge or publish. Re-run at any new #292 head and preserve the exact tested source identity.
+
 ## December 2 · S07 native pitched-prop routing (#144)
 
 - [x] Recovered the paired cane calculation in `xlights/xsq_writer.py` (MIDI 60–84, mirrored South, random duration/group mimic), with base `97e2d67701b2f9905ee4da48a0092e35fdb0009a`.

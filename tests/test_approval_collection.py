@@ -125,22 +125,36 @@ def test_sixteen_layout_compositor_uses_a_1080p_grid_and_one_original_track(tmp_
     assert captured[captured.index('-crf') + 1] == '22'
 
 
-def test_static_band_materials_attach_after_instrument_rows_are_replaced():
-    from types import SimpleNamespace
-    import xml.etree.ElementTree as ET
+def test_static_band_materials_hold_authored_color_and_preserve_instrument_cues():
     from tools.phoneme_vocal_export import export_static_materials
 
-    root = ET.fromstring('<xsequence><DisplayElements/><ElementEffects>'
-                         '<Element name="HX_SNOW_BASS"><EffectLayer/></Element>'
-                         '</ElementEffects></xsequence>')
-    model = SimpleNamespace(name='HX_SNOW_BASS', submodels={'STATIC_RGB_FFFFFF': [1], 'STRING_0': [2]})
+    root = ET.fromstring(
+        '<xsequence><DisplayElements/><ElementEffects>'
+        '<Element name="HX_SNOW_BASS"><EffectLayer/></Element>'
+        '<Element name="HX_SNOW_BASS/STRING_0"><EffectLayer>'
+        '<Effect name="On" startTime="103" endTime="207" '
+        'settings="E_TEXTCTRL_Eff_On_Start=80,E_TEXTCTRL_Eff_On_End=25" '
+        'palette="C_BUTTON_Palette1=#22CCFF,C_CHECKBOX_Palette1=1"/>'
+        '</EffectLayer></Element></ElementEffects></xsequence>'
+    )
+    string_path = "./ElementEffects/Element[@name='HX_SNOW_BASS/STRING_0']"
+    original_string = ET.tostring(root.find(string_path))
+    model = SimpleNamespace(name='HX_SNOW_BASS', submodels={'STATIC_RGB_D4AA44': [1], 'STRING_0': [2]})
     export_static_materials(root, SimpleNamespace(models=[model]), 1000)
 
-    effects = root.findall("./ElementEffects/Element[@name='HX_SNOW_BASS/STATIC_RGB_FFFFFF']/EffectLayer/Effect")
-    assert [effect.get('startTime') for effect in effects] == ['0', '400', '800']
-    assert [effect.get('endTime') for effect in effects] == ['400', '800', '1000']
-    assert {effect.get('sourceRole') for effect in effects} == {'static_authored_material'}
-    assert root.find("./ElementEffects/Element[@name='HX_SNOW_BASS/STRING_0']") is None
+    effects = root.findall("./ElementEffects/Element[@name='HX_SNOW_BASS/STATIC_RGB_D4AA44']/EffectLayer/Effect")
+    assert len(effects) == 1
+    assert effects[0].attrib == {
+        'name': 'On',
+        'startTime': '0',
+        'endTime': '1000',
+        'settings': 'E_TEXTCTRL_Eff_On_Start=90,E_TEXTCTRL_Eff_On_End=90',
+        'palette': 'C_BUTTON_Palette1=#D4AA44,C_CHECKBOX_Palette1=1',
+        'sourceRole': 'static_authored_material',
+    }
+    string_rows = root.findall(string_path)
+    assert len(string_rows) == 1
+    assert ET.tostring(string_rows[0]) == original_string
 
 
 def test_native_toms_retain_detected_physical_class_and_source_timestamps():
