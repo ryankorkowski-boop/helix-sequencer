@@ -44,6 +44,59 @@ def _sequence(path: Path) -> None:
     ET.ElementTree(root).write(path)
 
 
+def test_vivid_requires_a_musical_effect_and_reuses_the_layout(tmp_path: Path):
+    from unittest.mock import patch
+    from core import model_parser
+    from core.musical_bed import apply_musical_bed
+
+    layout, sequence = tmp_path / "layout.xml", tmp_path / "show.xsq"
+    _layout(layout)
+    root = ET.fromstring(
+        '<xsequence><head><sequenceDuration>3.000</sequenceDuration></head>'
+        '<ElementEffects><Element name="Sections" type="timing"><EffectLayer>'
+        '<Effect label="intro" startTime="0" endTime="3000"/></EffectLayer></Element>'
+        '<Element name="Roof" type="model"><EffectLayer/></Element>'
+        '</ElementEffects></xsequence>'
+    )
+    ET.ElementTree(root).write(sequence)
+    assert apply_musical_bed(sequence, 3000)["beds"] > 0
+    with patch.object(model_parser, "parse_layout", wraps=model_parser.parse_layout) as parse:
+        silence = apply_vivid_style(sequence, layout)
+        assert parse.call_count == 1
+    assert (silence["hits"], silence["added"]) == (0, 0)
+    saved = ET.parse(sequence)
+    assert saved.findall(".//Element[@type='model']//Effect") == []
+    layer = saved.find(".//Element[@name='Roof']/EffectLayer")
+    for start in (600, 1100, 1650, 2200):
+        ET.SubElement(layer, "Effect", name="On", startTime=str(start), endTime=str(start + 90))
+    saved.write(sequence)
+    result = apply_vivid_style(sequence, layout)
+    assert result["hits"] == 4 and result["added"] > 0
+    effects = ET.parse(sequence).findall(".//Effect[@source='HelixVivid']")
+    assert {int(effect.get("startTime")) for effect in effects} <= {600, 1100, 1650, 2200}
+
+
+def test_one_source_cue_does_not_light_all_uncovered_models(tmp_path: Path):
+    layout, sequence = tmp_path / "layout.xml", tmp_path / "show.xsq"
+    models = ET.Element("models")
+    for index in range(32):
+        ET.SubElement(models, "model", name=f"Tree {index}", DisplayAs="Single Line",
+                      StringType="RGB Nodes", StartChannel=str(1 + index * 24), parm1="1", parm2="8")
+    layout_root = ET.Element("xrgb")
+    layout_root.append(models)
+    ET.ElementTree(layout_root).write(layout)
+    sequence.write_text(
+        '<xsequence><head><sequenceDuration>3</sequenceDuration></head><ElementEffects>'
+        '<Element name="Tree 0" type="model"><EffectLayer><Effect name="On" startTime="750" endTime="850"/>'
+        '</EffectLayer></Element></ElementEffects></xsequence>'
+    )
+    result = apply_vivid_style(sequence, layout)
+    # The existing bounded RGB response plus at most one coverage accent per onset.
+    assert result["hits"] == 1
+    assert 0 < result["added"] < 16
+    assert {e.get("startTime") for e in ET.parse(sequence).findall(".//Effect")} == {"750"}
+
+
 def test_vivid_removes_the_bed_and_drives_ac_to_full(tmp_path: Path):
     layout = tmp_path / "layout.xml"
     sequence = tmp_path / "show.xsq"
