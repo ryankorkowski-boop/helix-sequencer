@@ -119,3 +119,16 @@ def test_late_native_tables_precede_all_references_in_screen_copy(show, tmp_path
     assert max(tags.index("ColorPalettes"), tags.index("EffectDB")) < tags.index("ElementEffects")
     assert result.findall("./EffectDB/Effect")[0].text == "old-settings"
     assert result.find("./ElementEffects/Element[@name='Rim']/EffectLayer/Effect").get("ref") == "0"
+
+
+def test_native_face_export_orders_new_tables_for_a_screenless_show():
+    from xlights.xml_io import materialize_native_effect_tables
+    root = ET.fromstring('<xsequence><ElementEffects><Element type="model" name="Singer">'
+                         '<EffectLayer><Effect name="Faces" startTime="0" endTime="150" '
+                         'settings="E_CHOICE_Faces_Phoneme=FV" palette="C_CHECKBOX_Palette1=1"/>'
+                         '</EffectLayer></Element></ElementEffects></xsequence>')
+    materialize_native_effect_tables(root)
+    tags = [node.tag for node in root]
+    assert max(tags.index("EffectDB"), tags.index("ColorPalettes")) < tags.index("ElementEffects")
+    effect = root.find("./ElementEffects/Element/EffectLayer/Effect")
+    assert root.findall("./EffectDB/Effect")[int(effect.get("ref"))].text == "E_CHOICE_Faces_Phoneme=FV"

@@ -8,6 +8,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from xlights.layout_sync import new_display_model_entry, new_effect_model_entry
+from xlights.xml_io import native_lookup_table
 
 
 def _milliseconds(seconds: str) -> int:
@@ -83,15 +84,9 @@ def write_screen_video(sequence: Path, video: Path, model: str, start_ms: int,
     filename = media.as_posix().replace("&", "&amp;").replace(",", "&comma;")
     settings = (f"E_FILEPICKERCTRL_Video_Filename={filename},E_CHOICE_Video_DurationTreatment=Normal No Blue,"
                 "E_CHECKBOX_Video_AspectRatio=1,E_CHECKBOX_SynchroniseWithAudio=0,E_TEXTCTRL_Video_Starttime=0")
-    table = root.find("EffectDB")
-    if table is None:
-        table = ET.SubElement(root, "EffectDB")
-    # xLights resolves table indices as it reads top-level elements in order.
-    # Some Helix sequences create these tables after their effect rows.
-    for lookup in (root.find("ColorPalettes"), table):
-        if lookup is not None and list(root).index(lookup) > list(root).index(effects):
-            root.remove(lookup)
-            root.insert(list(root).index(effects), lookup)
+    if root.find("ColorPalettes") is not None:
+        native_lookup_table(root, "ColorPalettes")
+    table = native_lookup_table(root, "EffectDB")
     entries = [node.text for node in table.findall("Effect")]
     if settings not in entries:
         ET.SubElement(table, "Effect").text = settings
