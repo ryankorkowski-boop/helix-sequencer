@@ -1,0 +1,113 @@
+{
+  "schema": "helix.local-word-timing-review.v1",
+  "model_revision": "536b0662742c02347bc0e980a01041f333bce120",
+  "references_are_scoring_only": true,
+  "qualification": "rejected for automatic playback; candidate review only",
+  "sources": [
+    {
+      "reference": "https://zenodo.org/records/5578807",
+      "marks": "both annotators' first pitched note, not word boundaries"
+    },
+    {
+      "reference": "https://zenodo.org/records/19683001",
+      "marks": "previous single-reviewer visual first-voiced patch on raw lead; not exact phoneme marks"
+    }
+  ],
+  "word_event_replay_equal": true,
+  "observations": [
+    {
+      "clip": "Vocadito 6",
+      "events": 36,
+      "first_word_ms": 0,
+      "reference_ms": [
+        157,
+        157
+      ],
+      "relative_ms": [
+        -157,
+        -157
+      ]
+    },
+    {
+      "clip": "Vocadito 10",
+      "events": 18,
+      "first_word_ms": 0,
+      "reference_ms": [
+        453,
+        453
+      ],
+      "relative_ms": [
+        -453,
+        -453
+      ]
+    },
+    {
+      "clip": "Vocadito 11",
+      "events": 19,
+      "first_word_ms": 0,
+      "reference_ms": [
+        1231,
+        1231
+      ],
+      "relative_ms": [
+        -1231,
+        -1231
+      ]
+    },
+    {
+      "clip": "Vocadito 14",
+      "events": 16,
+      "first_word_ms": 0,
+      "reference_ms": [
+        836,
+        836
+      ],
+      "relative_ms": [
+        -836,
+        -836
+      ]
+    },
+    {
+      "clip": "Vocadito 16",
+      "events": 20,
+      "first_word_ms": 0,
+      "reference_ms": [
+        232,
+        232
+      ],
+      "relative_ms": [
+        -232,
+        -232
+      ]
+    },
+    {
+      "clip": "Vocadito 34",
+      "events": 81,
+      "first_word_ms": 640,
+      "reference_ms": [
+        888,
+        861
+      ],
+      "relative_ms": [
+        -248,
+        -221
+      ]
+    },
+    {
+      "clip": "Let The Light In raw lead, 0\u201330s",
+      "events": 30,
+      "first_word_ms": 13980,
+      "reference_ms": [
+        14790,
+        14850
+      ],
+      "relative_ms": [
+        -810,
+        -870
+      ]
+    }
+  ],
+  "albumdb_first_sustained_pitch_ms": 15070,
+  "silence_candidate_count": 0,
+  "commercial_model_note": "MIT is explicitly documented for this exact transcription checkpoint; no separator checkpoint was acquired, no binaries or media redistributed."
+}

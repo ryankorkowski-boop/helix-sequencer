@@ -1,0 +1,3 @@
+# Optional CPU word-timing backend. No checkpoint is bundled.
+faster-whisper==1.2.1
+ctranslate2==4.9.1

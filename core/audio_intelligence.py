@@ -1174,7 +1174,26 @@ def _try_whisper_lyrics(
     required: bool = False,
     cache_dir: Path | None = None,
     source_sha256: str | None = None,
+    local_review_model: Path | None = None,
 ) -> list[LyricEvent]:
+    if local_review_model is not None:
+        if not required:
+            raise ValueError("Local review word timing requires isolated vocal audio.")
+        from core.local_word_timing import word_candidates
+
+        ffmpeg_exe = _resolve_ffmpeg_exe()
+        if ffmpeg_exe is None:
+            raise NeuralStemRequired("Opt-in local word timing requires ffmpeg.")
+        try:
+            result = word_candidates(audio_path, local_review_model, ffmpeg_exe)
+        except Exception as exc:
+            raise NeuralStemRequired(
+                f"Opt-in local word timing failed: {exc}"
+            ) from exc
+        _log(log_fn, "Lyrics: local CPU word candidates on supplied vocal audio; not verified.")
+        # Do not read or write the legacy backend's transcript cache.
+        return _whisper_result_to_events(result)
+
     digest = source_sha256
     if cache_dir is not None and digest:
         cached = _whisper_cache_path(cache_dir, digest)
@@ -1310,8 +1329,11 @@ def extract_lyrics_events(
     required: bool = False,
     cache_dir: Path | None = None,
     source_sha256: str | None = None,
+    local_review_model: Path | None = None,
 ) -> list[LyricEvent]:
     """Transcribe lyrics. Production passes the Demucs vocal stem and required=True."""
+    if local_review_model is not None and not required:
+        raise ValueError("Local review word timing requires isolated vocal audio.")
     events: list[LyricEvent] = []
     if use_moises and api_key and not required:
         _log(log_fn, "Lyrics: attempting Moises transcription.")
@@ -1321,6 +1343,7 @@ def extract_lyrics_events(
             _log(log_fn, "Lyrics: CANDIDATE Whisper on the separated vocal stem.")
         events = _try_whisper_lyrics(
             audio_path, log_fn, required=required, cache_dir=cache_dir, source_sha256=source_sha256,
+            local_review_model=local_review_model,
         )
     if events:
         events.sort(key=lambda e: (e.start_ms, e.end_ms))
