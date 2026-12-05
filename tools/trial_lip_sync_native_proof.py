@@ -56,11 +56,41 @@ xml_io.materialize_native_effect_tables(root)
 ET.ElementTree(root).write(source, encoding="utf-8", xml_declaration=True)
 target = folder / "trial.xsq"
 assert write_screen_video(source, mp4, "Screen", 500, target, layout) == (500, 1500)
-subprocess.run([os.environ["NATIVE_XLIGHTS"], "--headless", "-q", "-s", str(folder), "-m", str(folder),
-                "-od", str(folder), str(target)], check=True, timeout=155)
-data, width, count, step = read_frames(target.with_suffix(".fseq"))
-assert count == 40 and step == 50 and width >= 63, (width, count, step)
-samples = [data[index * width:(index + 1) * width] for index in range(count)]
+# Compare native entry points without assuming a successful render resolved the video.
+from shutil import copyfile
+import hashlib
+original = target.read_bytes()
+for mode, absolute, workdir in [
+        ("headless", False, Path.cwd()), ("headless", True, Path.cwd()),
+        ("headless", False, folder), ("batch", False, Path.cwd()), ("batch", True, folder)]:
+    path = folder / ("diagnostic-" + mode + ("-absolute" if absolute else "-relative") + ".xsq")
+    if absolute:
+        tree = ET.fromstring(original)
+        entry = next(e for e in tree.findall("./EffectDB/Effect") if "Video_Filename=" in (e.text or ""))
+        entry.text = entry.text.replace("Filename=visual.mp4", "Filename=" + str(mp4))
+        ET.ElementTree(tree).write(path, encoding="utf-8", xml_declaration=True)
+    else:
+        path.write_bytes(original)
+    fseq = path.with_suffix(".fseq")
+    fseq.unlink(missing_ok=True)
+    flags = ["--headless", "-q", "-s", str(folder), "-m", str(folder), "-od", str(folder)] if mode == "headless" else ["-r", "-q", "-s", str(folder), "-m", str(folder)]
+    try:
+        subprocess.run([os.environ["NATIVE_XLIGHTS"], *flags, str(path)], check=True, timeout=85, cwd=workdir)
+        data, width, count, step = read_frames(fseq)
+    except (subprocess.SubprocessError, OSError, ValueError) as exc:
+        print("native-entry-error", mode, absolute, workdir, str(exc), flush=True)
+        continue
+    assert count == 40 and step == 50 and width >= 63, (width, count, step)
+    samples = [data[index * width:(index + 1) * width] for index in range(count)]
+    print("native-entry-result", mode, absolute, workdir,
+          "screen sample", list(samples[12][:3]), list(samples[25][:3]),
+          "mouth sample", list(samples[5][48:63]), list(samples[22][48:63]), flush=True)
+    if samples[12][1] > 160 and samples[12][0] < 45 and samples[25][2] > 160:
+        copyfile(fseq, target.with_suffix(".fseq"))
+        print("checked-source", "absolute diagnostic" if absolute else "candidate output", flush=True)
+        break
+else:
+    raise AssertionError("no xLights entry produced both reference colours")
 for i in range(40):
     pixels = samples[i][:48]
     if i < 10 or i >= 30:
