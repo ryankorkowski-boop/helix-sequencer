@@ -169,6 +169,20 @@ def add_effect(layer: ET.Element, start_ms: int, end_ms: int, name: str, tpl: "E
     return effect
 
 
+def native_lookup_table(root: ET.Element, name: str) -> ET.Element:
+    """xLights resolves settings and palette indices in document order."""
+    rows = root.find("ElementEffects")
+    table = root.find(name)
+    if table is None:
+        table = ET.Element(name)
+    elif rows is None or list(root).index(table) < list(root).index(rows):
+        return table
+    else:
+        root.remove(table)
+    root.insert(list(root).index(rows) if rows is not None else len(root), table)
+    return table
+
+
 def materialize_native_effect_tables(root: ET.Element) -> dict[str, int]:
     """Serialize inline Helix templates into native xLights reference tables.
 
@@ -179,12 +193,8 @@ def materialize_native_effect_tables(root: ET.Element) -> dict[str, int]:
     elements = root.find('ElementEffects')
     if elements is None:
         return {'settings_added': 0, 'palettes_added': 0, 'effects': 0}
-    palette_root = root.find('ColorPalettes')
-    if palette_root is None:
-        palette_root = ET.SubElement(root, 'ColorPalettes')
-    database = root.find('EffectDB')
-    if database is None:
-        database = ET.SubElement(root, 'EffectDB')
+    palette_root = native_lookup_table(root, "ColorPalettes")
+    database = native_lookup_table(root, "EffectDB")
     palettes = [node.text or '' for node in palette_root.findall('ColorPalette')]
     settings = [node.text or '' for node in database.findall('Effect')]
     before_palette, before_settings = len(palettes), len(settings)

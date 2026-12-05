@@ -25,6 +25,9 @@ MOUTH_BY_PHONEME: dict[str, str] = {
     "B": "mouth_MBP",
     "P": "mouth_MBP",
     "MBP": "mouth_MBP",
+    "FV": "mouth_FV",
+    "L": "mouth_L",
+    "WQ": "mouth_WQ",
 }
 
 MOUTH_PRIORITY = ("MBP", "AH", "EH", "IH", "OH", "UW")
@@ -135,8 +138,8 @@ def _event_start_ms(event: Any) -> int:
 
 def _event_end_ms(event: Any, fallback_ms: int = 180) -> int:
     start_ms = _event_start_ms(event)
-    end_ms = int(getattr(event, "end_ms", getattr(event, "end", start_ms + fallback_ms)) or (start_ms + fallback_ms))
-    return max(start_ms + 1, end_ms)
+    end = getattr(event, "end_ms", getattr(event, "end", None))
+    return start_ms + fallback_ms if end is None else int(end)
 
 
 def _event_text(event: Any) -> str:
@@ -166,6 +169,14 @@ def word_to_phonemes(text: str) -> list[str]:
         ch = word[idx]
         if ch in "mbp":
             phonemes.append("MBP")
+        elif idx == 0 and ch in "fv":
+            phonemes.append("FV")
+        elif idx == 0 and ch == "l":
+            phonemes.append("L")
+        elif idx == 0 and (pair == "qu" or (ch == "w" and pair not in {"wr", "wh"})):
+            phonemes.append("WQ")
+            if pair == "qu":
+                idx += 1
         elif pair in {"ee", "ea", "ey"}:
             phonemes.append("EH")
             idx += 1
@@ -201,20 +212,22 @@ def phoneme_to_mouth_shape(phoneme: str) -> str:
 
 def build_phoneme_events_for_word(word: LyricWord) -> list[PhonemeEvent]:
     phonemes = word_to_phonemes(word.text)
-    duration = max(0.04, word.end_time - word.start_time)
-    step = duration / max(1, len(phonemes))
+    start_ms, end_ms = word.start_ms, word.end_ms
+    span_ms = end_ms - start_ms
     events: list[PhonemeEvent] = []
     for idx, phoneme in enumerate(phonemes):
-        start = word.start_time + idx * step
-        end = word.end_time if idx == len(phonemes) - 1 else min(word.end_time, start + step)
+        start = start_ms + round(span_ms * idx / len(phonemes))
+        end = start_ms + round(span_ms * (idx + 1) / len(phonemes))
+        if end <= start:
+            continue
         mouth = phoneme_to_mouth_shape(phoneme)
         events.append(
             PhonemeEvent(
                 phoneme=phoneme,
                 mouth_shape=mouth,
                 mouth_submodel=mouth,
-                start_time=round(start, 3),
-                end_time=round(max(start + 0.035, end), 3),
+                start_time=start / 1000,
+                end_time=end / 1000,
                 confidence=word.confidence,
                 word_text=word.text,
             )
@@ -232,18 +245,22 @@ def build_lyric_timeline(lyric_events: Iterable[Any], vocal_peaks_ms: Iterable[i
             continue
         start_ms = _event_start_ms(event)
         end_ms = _event_end_ms(event)
+        if end_ms <= start_ms:
+            continue
         raw_words = [token for token in re.split(r"\s+", text) if _clean_word(token)]
         if not raw_words:
             continue
-        span = max(1, end_ms - start_ms)
+        span = end_ms - start_ms
         event_words: list[LyricWord] = []
         for idx, token in enumerate(raw_words):
             st = start_ms + int(round(span * idx / len(raw_words)))
             en = start_ms + int(round(span * (idx + 1) / len(raw_words)))
+            if en <= st:
+                continue
             word = LyricWord(
                 text=_clean_word(token) or token.strip(),
                 start_time=round(st / 1000.0, 3),
-                end_time=round(max(st + 40, en) / 1000.0, 3),
+                end_time=en / 1000.0,
                 confidence=_confidence(event),
             )
             word.phonemes = build_phoneme_events_for_word(word)

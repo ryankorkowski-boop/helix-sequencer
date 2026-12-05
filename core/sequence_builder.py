@@ -1063,6 +1063,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Helix Sequencer: Automated audio-to-light sequencing for xLights.",
         epilog=(
+            "To place an MP4 on a screen in an existing show, use: python main.py screen-video --help\n"
             "Engine arguments (after --): Passed directly to the effect engine.\n"
             "  --effects-orchestrator: Generate an optional orchestration sidecar.\n"
             "  --no-effects-orchestrator: Skip orchestration pass (default).\n"
@@ -1110,8 +1111,13 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     """Main entrypoint with comprehensive error handling."""
+    arguments = sys.argv[1:] if argv is None else argv
+    if arguments[:1] == ["screen-video"]:
+        from xlights.screen_video import main as screen_video_main
+        return screen_video_main(arguments[1:])
+
     parser = build_parser()
-    args = parser.parse_args(argv)
+    args = parser.parse_args(arguments)
 
     if args.list_profiles or args.list_versions:
         for profile in available_profiles():
