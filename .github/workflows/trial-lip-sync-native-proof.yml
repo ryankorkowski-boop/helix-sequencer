@@ -1,0 +1,33 @@
+name: Lip sync trial native channel proof
+on:
+  push:
+    branches: [trial/lip-sync-native-proof-20261205]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      TRIAL_HEAD: 7657e182c1c90c20d974fab47933f47022dc19ef
+      XL_NO_GPU_COMPUTE: "1"
+      LIBGL_ALWAYS_SOFTWARE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Check candidate source, exercise the focused tests and acquire pinned xLights
+        run: |
+          git diff --exit-code "$TRIAL_HEAD" -- core xlights tests main.py
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg xvfb xauth libgtk-3-0t64 libopengl0 libglu1-mesa libgstreamer-plugins-base1.0-0
+          python -m pip install --quiet pytest numpy scipy pyyaml requests pillow
+          python -m pytest -q tests/test_lip_sync_integration.py tests/test_authored_face_capabilities.py tests/test_sparse_native_face_routing.py
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 2 -o xLights.AppImage https://github.com/xLightsSequencer/xLights/releases/download/2026.18/xLights-2026.18-x86_64.AppImage
+          echo '62affb88b9a9b03cf5164974ac69bcefe35c559719d157b3364e4d4a5ab4214b  xLights.AppImage' | sha256sum -c -
+          chmod +x xLights.AppImage
+          ./xLights.AppImage --appimage-extract > /dev/null
+          echo "NATIVE_XLIGHTS=$RUNNER_TEMP/squashfs-root/AppRun" >> "$GITHUB_ENV"
+      - name: Render both outputs and check actual physical channels
+        run: xvfb-run -a python -m tools.trial_lip_sync_native_proof
