@@ -389,14 +389,18 @@ def _build_singer_cues(
         fragments = _split_lyric_fragments(text)
         if not fragments:
             continue
-        step_ms = max(55, int((end_ms - start_ms) / max(1, len(fragments))))
+        span_ms = end_ms - start_ms
+        step_ms = span_ms / len(fragments)
         # Keep the lead on one face: rotating every lyric line falsely turns
         # a duet into alternating soloists. Harmony faces are routed separately.
         target_name = preferred_lead or (lead_cycle[0] if lead_cycle else "")
         section = _part_label(parts, start_ms)
         for fragment_index, fragment in enumerate(fragments):
-            frag_start = start_ms + fragment_index * step_ms
-            frag_end = min(end_ms, frag_start + max(45, int(step_ms * 0.78)))
+            frag_start = start_ms + span_ms * fragment_index // len(fragments)
+            boundary = start_ms + span_ms * (fragment_index + 1) // len(fragments)
+            frag_end = min(end_ms, boundary, frag_start + max(45, int(step_ms * 0.78)))
+            if frag_end <= frag_start:
+                continue
             viseme = _viseme_for_fragment(fragment)
             singer_cues.append(
                 {
