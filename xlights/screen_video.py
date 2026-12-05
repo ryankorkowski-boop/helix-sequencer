@@ -86,6 +86,12 @@ def write_screen_video(sequence: Path, video: Path, model: str, start_ms: int,
     table = root.find("EffectDB")
     if table is None:
         table = ET.SubElement(root, "EffectDB")
+    # xLights resolves table indices as it reads top-level elements in order.
+    # Some Helix sequences create these tables after their effect rows.
+    for lookup in (root.find("ColorPalettes"), table):
+        if lookup is not None and list(root).index(lookup) > list(root).index(effects):
+            root.remove(lookup)
+            root.insert(list(root).index(effects), lookup)
     entries = [node.text for node in table.findall("Effect")]
     if settings not in entries:
         ET.SubElement(table, "Effect").text = settings

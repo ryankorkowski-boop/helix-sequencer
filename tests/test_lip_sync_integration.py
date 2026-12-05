@@ -99,3 +99,23 @@ def test_screen_conflicts_and_sequence_end(show, tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="overlap"):
         screen_video.write_screen_video(output, video, "Screen", 950, other, layout)
     assert output.read_bytes() == saved and not other.exists()
+
+
+def test_late_native_tables_precede_all_references_in_screen_copy(show, tmp_path, monkeypatch):
+    source, layout = show
+    tree = ET.parse(source)
+    root = tree.getroot()
+    table = root.find("EffectDB")
+    root.remove(table)
+    root.append(table)
+    palettes = ET.SubElement(root, "ColorPalettes")
+    ET.SubElement(palettes, "ColorPalette").text = "C_BUTTON_Palette1=#FFFFFF,C_CHECKBOX_Palette1=1"
+    tree.write(source)
+    monkeypatch.setattr(screen_video, "_video_duration", lambda _: 100)
+    output = tmp_path / "trial.xsq"
+    screen_video.write_screen_video(source, tmp_path / "clip.mp4", "Screen", 0, output, layout)
+    result = ET.parse(output).getroot()
+    tags = [node.tag for node in result]
+    assert max(tags.index("ColorPalettes"), tags.index("EffectDB")) < tags.index("ElementEffects")
+    assert result.findall("./EffectDB/Effect")[0].text == "old-settings"
+    assert result.find("./ElementEffects/Element[@name='Rim']/EffectLayer/Effect").get("ref") == "0"
